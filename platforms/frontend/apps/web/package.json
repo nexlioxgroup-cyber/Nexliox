@@ -13,7 +13,7 @@
     "@nexliox/core": "workspace:*",
     "@nexliox/types": "workspace:*",
     "lucide-react": "^0.562.0",
-    "next": "14.2.15",
+    "next": "16.1.4",
     "react": "18.2.0",
     "react-dom": "18.2.0"
   },
