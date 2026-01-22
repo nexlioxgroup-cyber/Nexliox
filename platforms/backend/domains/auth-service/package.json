@@ -29,7 +29,7 @@
     "@fastify/jwt": "^8.0.0",
     "@fastify/rate-limit": "^9.1.0",
     "@fastify/swagger": "^8.3.1",
-    "@fastify/swagger-ui": "^1.8.0",
+    "@fastify/swagger-ui": "^5.2.4",
     "@nestjs/common": "^11.1.11",
     "@simplewebauthn/browser": "^13.2.2",
     "@simplewebauthn/server": "^13.2.2",
