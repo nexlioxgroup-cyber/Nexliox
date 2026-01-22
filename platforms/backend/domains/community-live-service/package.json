@@ -34,7 +34,7 @@
     "axios": "^1.2.0",
     "dotenv": "^16.0.3",
     "fastify": "^4.10.2",
-    "joi": "^17.7.0",
+    "joi": "^18.0.2",
     "jsonwebtoken": "^9.0.0",
     "node-media-server": "^2.4.6",
     "pg": "^8.8.0",
