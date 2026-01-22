@@ -1,0 +1,69 @@
+# Nexliox Platform - Complete Deployment Manifest
+# This file combines all components into a single deployment
+
+---
+# Namespace for the platform
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nexliox
+  labels:
+    name: nexliox
+
+---
+# Platform-wide configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-config
+  namespace: nexliox
+data:
+  environment: production
+  region: us-east-1
+  logLevel: warn
+  enableTracing: "true"
+  enableMetrics: "true"
+  enableLogging: "true"
+
+---
+# Secret management - Vault deployment
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vault
+---
+# (Vault deployment would go here - see manifests/vault/deployment.yaml)
+
+---
+# Observability stack
+# (See manifests/observability-stack.yaml for full observability deployment)
+
+---
+# API Gateway
+# (See k8s/api-gateway.yaml for API gateway deployment)
+
+---
+# Service mesh (optional)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: istio-config
+  namespace: istio-system
+data:
+  mesh: |-
+    accessLogFile: /dev/stdout
+    outboundTrafficPolicy:
+      mode: REGISTRY_ONLY
+    enableTracing: true
+
+---
+# ArgoCD project
+# (See argocd/project.yaml for ArgoCD project definition)
+
+---
+# Platform services
+# (See individual Helm charts in helm/ directory)
+
+---
+# Blue/Green deployment strategy example
+# (See k8s/blue-green-deployment.yaml for example)

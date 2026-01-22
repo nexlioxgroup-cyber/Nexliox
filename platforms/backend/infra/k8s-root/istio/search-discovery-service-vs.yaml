@@ -1,0 +1,22 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: search-discovery-service
+  namespace: nexliox
+spec:
+  hosts:
+    - search-discovery-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/search
+      route:
+        - destination:
+            host: search-discovery-service
+            port:
+              number: 3000
+      timeout: 30s
+      retries:
+        attempts: 3
+        perTryTimeout: 10s
+        retryOn: 5xx,reset,connect-failure

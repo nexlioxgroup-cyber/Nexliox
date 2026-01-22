@@ -1,0 +1,69 @@
+# DestinationRule for user-profile-service with enhanced mTLS and circuit breaking
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: user-profile-service
+spec:
+  host: user-profile-service
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 1000
+        maxRequestsPerConnection: 10
+        idleTimeout: 30s
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 30s
+      baseEjectionTime: 60s
+      maxEjectionPercent: 10
+---
+# VirtualService with enhanced routing and retries
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: user-profile-service
+spec:
+  hosts:
+  - user-profile-service
+  http:
+  - route:
+    - destination:
+        host: user-profile-service
+        port:
+          number: 80
+    retries:
+      attempts: 3
+      perTryTimeout: 2s
+      retryOn: gateway-error,connect-failure,refused-stream
+    timeout: 10s
+---
+# AuthorizationPolicy for enhanced security
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: user-profile-service
+spec:
+  selector:
+    matchLabels:
+      app: user-profile-service
+  action: CUSTOM
+  provider:
+    name: "opa"
+  rules:
+  - {}
+---
+# PeerAuthentication for strict mTLS
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: user-profile-service
+spec:
+  selector:
+    matchLabels:
+      app: user-profile-service
+  mtls:
+    mode: STRICT

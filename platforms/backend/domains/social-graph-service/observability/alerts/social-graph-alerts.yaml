@@ -1,0 +1,54 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: social-graph-alerts
+  labels:
+    app: social-graph-service
+spec:
+  groups:
+  - name: social-graph.alerts
+    rules:
+    - alert: SocialGraphServiceDown
+      expr: up{job="social-graph-service"} == 0
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Social Graph Service is down"
+        description: "Social Graph Service has been down for more than 5 minutes"
+
+    - alert: SocialGraphHighErrorRate
+      expr: rate(http_requests_total{job="social-graph-service",status=~"5.."}[5m]) / rate(http_requests_total{job="social-graph-service"}[5m]) > 0.05
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High error rate in Social Graph Service"
+        description: "Social Graph Service is experiencing a high error rate (> 5%)"
+
+    - alert: SocialGraphHighLatency
+      expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="social-graph-service"}[5m])) > 0.5
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High latency in Social Graph Service"
+        description: "Social Graph Service is experiencing high latency (> 500ms 95th percentile)"
+
+    - alert: SocialGraphDatabaseConnectionIssues
+      expr: social_graph_database_connections_active > 90
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High database connection usage in Social Graph Service"
+        description: "Social Graph Service is using more than 90% of database connections"
+
+    - alert: SocialGraphFollowRateAnomaly
+      expr: rate(social_graph_follow_operations_total[5m]) > 1000
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Unusual follow rate in Social Graph Service"
+        description: "Social Graph Service is experiencing an unusually high follow rate"

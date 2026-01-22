@@ -1,0 +1,263 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "User Profile Service",
+    "tags": ["nexliox", "user-profile"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "5s",
+    "rows": [
+      {
+        "title": "Overview",
+        "panels": [
+          {
+            "title": "Service Uptime",
+            "type": "stat",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "up{job=\"user-profile-service\"}",
+                "legendFormat": "Uptime"
+              }
+            ],
+            "options": {
+              "reduceOptions": {
+                "calcs": ["last"]
+              }
+            }
+          },
+          {
+            "title": "API Success Rate",
+            "type": "stat",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "sum(rate(profile_requests_total[5m])) / (sum(rate(profile_requests_total[5m])) + sum(rate(profile_request_failures_total[5m])))",
+                "legendFormat": "Success Rate"
+              }
+            ],
+            "options": {
+              "reduceOptions": {
+                "calcs": ["last"]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "title": "Profile Performance",
+        "panels": [
+          {
+            "title": "Profile Read Latency",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "profile_read_latency_seconds{quantile=\"0.5\"}",
+                "legendFormat": "p50"
+              },
+              {
+                "expr": "profile_read_latency_seconds{quantile=\"0.95\"}",
+                "legendFormat": "p95"
+              },
+              {
+                "expr": "profile_read_latency_seconds{quantile=\"0.99\"}",
+                "legendFormat": "p99"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Seconds"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "Profile Update Latency",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "profile_update_latency_seconds{quantile=\"0.5\"}",
+                "legendFormat": "p50"
+              },
+              {
+                "expr": "profile_update_latency_seconds{quantile=\"0.95\"}",
+                "legendFormat": "p95"
+              },
+              {
+                "expr": "profile_update_latency_seconds{quantile=\"0.99\"}",
+                "legendFormat": "p99"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Seconds"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Profile Operations",
+        "panels": [
+          {
+            "title": "Profile Update Rate",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(profile_update_total[5m])",
+                "legendFormat": "Updates per Second"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Requests/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "Profile Edit Rate Limit Hits",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(profile_edit_rate_limit_hits_total[5m])",
+                "legendFormat": "Rate Limit Hits"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Hits/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "KYC Processing",
+        "panels": [
+          {
+            "title": "KYC Turnaround Time",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "kyc_turnaround_seconds",
+                "legendFormat": "Turnaround Time"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Seconds"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "KYC Submission Rate",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(kyc_submission_total[5m])",
+                "legendFormat": "Submissions per Second"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Requests/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Data Management",
+        "panels": [
+          {
+            "title": "Payout Account Creation Rate",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(payout_account_creation_total[5m])",
+                "legendFormat": "Creations per Second"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Requests/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "Profile Versioning Accuracy",
+            "type": "stat",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "profile_versioning_accuracy",
+                "legendFormat": "Accuracy"
+              }
+            ],
+            "options": {
+              "reduceOptions": {
+                "calcs": ["last"]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "title": "Audit and Compliance",
+        "panels": [
+          {
+            "title": "Audit Log Retention Compliance",
+            "type": "stat",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "audit_log_retention_compliance",
+                "legendFormat": "Compliance"
+              }
+            ],
+            "options": {
+              "reduceOptions": {
+                "calcs": ["last"]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,90 @@
+# Default values for story-status-service
+
+# Deployment configuration
+replicaCount: 1
+
+# Image configuration
+image:
+  repository: nexliox/story-status-service
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 3000
+
+# Ingress configuration
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    kubernetes.io/tls-acme: "true"
+  hosts:
+    - host: story.nexliox.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: story-tls
+  #    hosts:
+  #      - story.nexliox.local
+
+# Resource limits and requests
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+# Horizontal Pod Autoscaler
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}
+
+# Environment variables
+env:
+  NEXLIOX_ENV: production
+  NEXLIOX_STORY_PORT: "3000"
+  NEXLIOX_STORY_HOST: "0.0.0.0"
+  NEXLIOX_STORY_CORS_ORIGIN: "*"
+  NEXLIOX_STORY_DB_HOST: "postgres"
+  NEXLIOX_STORY_DB_PORT: "5432"
+  NEXLIOX_STORY_DB_NAME: "nexliox_story"
+  NEXLIOX_STORY_DB_USER: "postgres"
+  NEXLIOX_STORY_REDIS_URL: "redis://redis:6379"
+  NEXLIOX_STORY_KAFKA_BROKERS: "kafka:9092"
+  NEXLIOX_STORY_STORAGE_ENDPOINT: "https://storage.nexliox.com"
+  NEXLIOX_STORY_STORAGE_REGION: "us-east-1"
+
+# Secret references (using Vault CSI or similar)
+secrets:
+  dbPasswordRef: "vault:secret/data/story/db#password"
+  redisPasswordRef: "vault:secret/data/story/redis#password"
+  storageAccessKeyRef: "vault:secret/data/story/storage#access_key"
+  storageSecretKeyRef: "vault:secret/data/story/storage#secret_key"
+  kafkaUsernameRef: "vault:secret/data/story/kafka#username"
+  kafkaPasswordRef: "vault:secret/data/story/kafka#password"
+  vaultTokenRef: "vault:secret/data/story/vault#token"
+
+# ConfigMap data
+config:
+  logLevel: "info"
+  storyTTLHours: "24"
+  highlightLimit: "100"
+  draftRetentionDays: "30"

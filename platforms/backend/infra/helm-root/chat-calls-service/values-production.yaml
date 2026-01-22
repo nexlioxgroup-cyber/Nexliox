@@ -1,0 +1,159 @@
+# Production values for chat-calls-service
+
+replicaCount: 3
+
+image:
+  repository: nexliox/chat-calls-service
+  pullPolicy: Always
+  tag: "v1.0.0"
+
+serviceAccount:
+  create: true
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/ChatCallsServiceRole
+  name: chat-calls-service-account
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "3003"
+
+podSecurityContext:
+  fsGroup: 2000
+
+securityContext:
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1000
+
+service:
+  type: ClusterIP
+  port: 3003
+
+ingress:
+  enabled: true
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    kubernetes.io/tls-acme: "true"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+  hosts:
+    - host: chat.nexliox.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: chat-nexliox-com-tls
+      hosts:
+        - chat.nexliox.com
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 250m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector:
+  node-type: backend
+
+tolerations:
+  - key: backend
+    operator: Equal
+    value: "true"
+    effect: NoSchedule
+
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      podAffinityTerm:
+        labelSelector:
+          matchExpressions:
+          - key: app.kubernetes.io/name
+            operator: In
+            values:
+            - chat-calls-service
+        topologyKey: kubernetes.io/hostname
+
+env:
+  - name: NODE_ENV
+    value: production
+  - name: PORT
+    value: "3003"
+  - name: HOST
+    value: "0.0.0.0"
+  - name: DATABASE_URL
+    valueFrom:
+      secretKeyRef:
+        name: chat-calls-db-secret
+        key: DATABASE_URL
+  - name: DATABASE_POOL_SIZE
+    value: "20"
+  - name: DATABASE_SSL
+    value: "true"
+  - name: JWT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: chat-calls-jwt-secret
+        key: JWT_SECRET
+  - name: JWT_EXPIRES_IN
+    value: "24h"
+  - name: REDIS_URL
+    valueFrom:
+      secretKeyRef:
+        name: chat-calls-redis-secret
+        key: REDIS_URL
+  - name: KAFKA_BROKERS
+    value: "kafka-bootstrap.kafka.svc.cluster.local:9092"
+  - name: KAFKA_SSL
+    value: "true"
+  - name: RATE_LIMIT_MAX
+    value: "200"
+  - name: RATE_LIMIT_WINDOW
+    value: "60000"
+  - name: CORS_ORIGINS
+    value: "https://app.nexliox.com,https://dashboard.nexliox.com"
+  - name: LOG_LEVEL
+    value: "warn"
+  - name: STORAGE_ENDPOINT
+    valueFrom:
+      secretKeyRef:
+        name: chat-calls-storage-secret
+        key: STORAGE_ENDPOINT
+  - name: STORAGE_ACCESS_KEY_ID
+    valueFrom:
+      secretKeyRef:
+        name: chat-calls-storage-secret
+        key: STORAGE_ACCESS_KEY_ID
+  - name: STORAGE_SECRET_ACCESS_KEY
+    valueFrom:
+      secretKeyRef:
+        name: chat-calls-storage-secret
+        key: STORAGE_SECRET_ACCESS_KEY
+  - name: STORAGE_BUCKET_NAME
+    value: "nexliox-chat-media"
+  - name: WEBRTC_STUN_SERVER
+    value: "stun:stun.l.google.com:19302"
+  - name: FCM_SERVER_KEY
+    valueFrom:
+      secretKeyRef:
+        name: chat-calls-fcm-secret
+        key: FCM_SERVER_KEY
+  - name: AI_GATEWAY_URL
+    value: "http://ai-gateway.ai.svc.cluster.local:8080"
+  - name: AI_GATEWAY_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: chat-calls-ai-gateway-secret
+        key: API_KEY

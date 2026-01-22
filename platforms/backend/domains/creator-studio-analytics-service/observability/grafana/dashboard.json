@@ -1,0 +1,386 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Creator Studio & Analytics Service",
+    "tags": ["creator-studio", "analytics"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "25s",
+    "rows": [
+      {
+        "title": "Overview",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 1,
+            "title": "HTTP Requests",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(http_requests_total[5m])",
+                "legendFormat": "{{method}} {{status}}",
+                "refId": "A"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "reqps",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "title": "Request Latency",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))",
+                "legendFormat": "95th percentile",
+                "refId": "A"
+              },
+              {
+                "expr": "histogram_quantile(0.50, rate(http_request_duration_seconds_bucket[5m]))",
+                "legendFormat": "50th percentile",
+                "refId": "B"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "s",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Business Metrics",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 3,
+            "title": "Dashboard Query Latency",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(creator_dashboard_query_latency_seconds_bucket[5m]))",
+                "legendFormat": "95th percentile",
+                "refId": "A"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "s",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "title": "Analytics Ingest Rate",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(creator_analytics_ingest_total[5m])",
+                "legendFormat": "ingest rate",
+                "refId": "A"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "ops",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          },
+          {
+            "id": 5,
+            "title": "Payout Processing Time",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(creator_payout_processing_time_seconds_bucket[5m]))",
+                "legendFormat": "95th percentile",
+                "refId": "A"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "s",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "title": "Schedule Execution Success Rate",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(creator_schedule_execution_success_total[5m]) / rate(creator_schedule_execution_total[5m])",
+                "legendFormat": "success rate",
+                "refId": "A"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "percentunit",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "System Metrics",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 7,
+            "title": "CPU Usage",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(process_cpu_seconds_total[5m])",
+                "legendFormat": "CPU usage",
+                "refId": "A"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "percentunit",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          },
+          {
+            "id": 8,
+            "title": "Memory Usage",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "process_resident_memory_bytes / 1024 / 1024",
+                "legendFormat": "Memory usage (MB)",
+                "refId": "A"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "decmbytes",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          },
+          {
+            "id": 9,
+            "title": "Garbage Collection",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(nodejs_gc_duration_seconds_sum[5m])",
+                "legendFormat": "GC duration",
+                "refId": "A"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "s",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Database Metrics",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 10,
+            "title": "Database Connections",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "pg_connections",
+                "legendFormat": "connections",
+                "refId": "A"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "short",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          },
+          {
+            "id": 11,
+            "title": "Database Query Latency",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(pg_query_duration_seconds_bucket[5m]))",
+                "legendFormat": "95th percentile",
+                "refId": "A"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "s",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Cache Metrics",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 12,
+            "title": "Redis Hit Rate",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "redis_keyspace_hits_total / (redis_keyspace_hits_total + redis_keyspace_misses_total)",
+                "legendFormat": "hit rate",
+                "refId": "A"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "percentunit",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          },
+          {
+            "id": 13,
+            "title": "Redis Memory Usage",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "redis_memory_used_bytes / 1024 / 1024",
+                "legendFormat": "Memory usage (MB)",
+                "refId": "A"
+              }
+            ],
+            "xaxis": {
+              "show": true
+            },
+            "yaxes": [
+              {
+                "format": "decmbytes",
+                "show": true
+              },
+              {
+                "format": "short",
+                "show": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+services:
+  nexliox-api:
+    url: https://api.nexliox.com/v1
+
+labels:
+  app: nexliox-opa
+
+bundles:
+  authz:
+    service: nexliox-api
+    resource: bundles/rbac.tar.gz
+    polling:
+      min_delay_seconds: 60
+      max_delay_seconds: 120
+
+decision_logs:
+  console: true
+
+default_decision: /rbac/allow
+
+plugins:
+  envoy_ext_authz_grpc:
+    addr: :9191
+    query: data.rbac.allow

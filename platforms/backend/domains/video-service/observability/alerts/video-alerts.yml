@@ -1,0 +1,74 @@
+groups:
+  - name: video-service-alerts
+    rules:
+      - alert: HighUploadFailureRate
+        expr: video_upload_success_rate < 0.95
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High video upload failure rate"
+          description: "Video upload success rate is below 95% for more than 5 minutes"
+
+      - alert: HighTranscodingDuration
+        expr: video_transcoding_duration_seconds > 300
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High transcoding duration"
+          description: "Video transcoding duration is above 5 minutes for more than 5 minutes"
+
+      - alert: HighErrorRate
+        expr: video_error_rate > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate"
+          description: "Video service error rate is above 10 errors per second for more than 5 minutes"
+
+      - alert: HighProcessingQueueLength
+        expr: video_processing_queue_length > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High processing queue length"
+          description: "Video processing queue length is above 1000 for more than 5 minutes"
+
+      - alert: LowViewCount
+        expr: video_view_count < 1
+        for: 30m
+        labels:
+          severity: info
+        annotations:
+          summary: "Low video view count"
+          description: "Video view count is below 1 per second for more than 30 minutes"
+
+      - alert: HighCopyrightMatchRate
+        expr: video_copyright_match_rate > 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High copyright match rate"
+          description: "Copyright match rate is above 100 per second for more than 5 minutes"
+
+      - alert: HighManifestLatency
+        expr: video_manifest_request_latency_seconds > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High manifest request latency"
+          description: "Video manifest request latency is above 1 second for more than 5 minutes"
+
+      - alert: HighStorageUsage
+        expr: video_storage_usage_bytes > 1000000000000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High storage usage"
+          description: "Video storage usage is above 1TB for more than 5 minutes"

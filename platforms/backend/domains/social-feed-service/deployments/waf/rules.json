@@ -1,0 +1,66 @@
+{
+  "rules": [
+    {
+      "id": "FEED_001",
+      "name": "Block malicious post content",
+      "description": "Prevent creation of posts with malicious content",
+      "severity": "high",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "regex",
+          "operator": "match",
+          "value": ".*(script|javascript|vbscript|onload|onerror).*"
+        }
+      ],
+      "action": "block"
+    },
+    {
+      "id": "FEED_002",
+      "name": "Rate limit post creation",
+      "description": "Limit the number of posts created per user per hour",
+      "severity": "medium",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "rate_limit",
+          "operator": "greater_than",
+          "value": 10,
+          "window": "1h"
+        }
+      ],
+      "action": "throttle"
+    },
+    {
+      "id": "FEED_003",
+      "name": "Block offensive post content",
+      "description": "Prevent creation of posts with offensive content",
+      "severity": "medium",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "regex",
+          "operator": "match",
+          "value": ".*(offensive|inappropriate|banned).*"
+        }
+      ],
+      "action": "block"
+    },
+    {
+      "id": "FEED_004",
+      "name": "Rate limit comment creation",
+      "description": "Limit the number of comments created per user per hour",
+      "severity": "medium",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "rate_limit",
+          "operator": "greater_than",
+          "value": 50,
+          "window": "1h"
+        }
+      ],
+      "action": "throttle"
+    }
+  ]
+}

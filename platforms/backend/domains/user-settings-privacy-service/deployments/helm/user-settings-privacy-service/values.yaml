@@ -1,0 +1,61 @@
+# Default values for user-settings-privacy-service
+
+# Deployment configuration
+replicaCount: 1
+
+# Image configuration
+image:
+  repository: nexliox/user-settings-privacy-service
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 8080
+
+# Environment variables
+env:
+  NODE_ENV: production
+  PORT: "8080"
+  HOST: "0.0.0.0"
+  CORS_ORIGIN: "*"
+  JWT_EXPIRES_IN: "1h"
+
+# Database configuration
+database:
+  url: ""
+  ssl: false
+
+# Redis configuration
+redis:
+  url: ""
+
+# Kafka configuration
+kafka:
+  brokers: ""
+  ssl: false
+
+# Resource limits and requests
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 250m
+    memory: 256Mi
+
+# Liveness and readiness probes
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 30
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 5

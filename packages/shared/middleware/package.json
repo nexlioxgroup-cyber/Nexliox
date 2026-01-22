@@ -1,0 +1,36 @@
+{
+  "name": "@nexliox/middleware",
+  "version": "1.0.0",
+  "description": "Middleware functions for Nexliox platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc -w",
+    "test": "jest",
+    "test:watch": "jest --watch"
+  },
+  "keywords": [
+    "middleware",
+    "fastify",
+    "nexliox"
+  ],
+  "author": "Nexliox Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "typescript": "^5.2.2"
+  },
+  "dependencies": {
+    "@fastify/cors": "^8.5.0",
+    "@fastify/helmet": "^11.1.1",
+    "@fastify/jwt": "^7.2.4",
+    "@fastify/rate-limit": "^8.1.1",
+    "@nexliox/logger": "^1.0.0",
+    "@nexliox/types": "^1.0.0",
+    "fastify": "^4.29.1"
+  }
+}

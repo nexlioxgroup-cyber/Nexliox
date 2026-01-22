@@ -1,0 +1,62 @@
+groups:
+- name: chat-calls-service-alerts
+  rules:
+  # High error rate alerts
+  - alert: HighErrorRate
+    expr: rate(http_requests_total{job="chat-calls-service", status=~"5.."}[5m]) / rate(http_requests_total{job="chat-calls-service"}[5m]) > 0.05
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "High error rate for chat-calls-service"
+      description: "The error rate for chat-calls-service has exceeded 5% for the last 5 minutes."
+
+  # High latency alerts
+  - alert: HighLatency
+    expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job="chat-calls-service"}[5m])) by (le)) > 2
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High latency for chat-calls-service"
+      description: "The 95th percentile latency for chat-calls-service has exceeded 2 seconds for the last 5 minutes."
+
+  # Service down alerts
+  - alert: ServiceDown
+    expr: up{job="chat-calls-service"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "chat-calls-service is down"
+      description: "chat-calls-service has been down for more than 1 minute."
+
+  # Database connection pool alerts
+  - alert: HighDatabaseConnectionUsage
+    expr: pgsql_connections{job="chat-calls-service"} / pgsql_max_connections{job="chat-calls-service"} > 0.8
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High database connection usage"
+      description: "Database connection usage for chat-calls-service has exceeded 80% for the last 5 minutes."
+
+  # Memory usage alerts
+  - alert: HighMemoryUsage
+    expr: process_resident_memory_bytes{job="chat-calls-service"} / process_virtual_memory_bytes{job="chat-calls-service"} > 0.8
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High memory usage for chat-calls-service"
+      description: "Memory usage for chat-calls-service has exceeded 80% for the last 5 minutes."
+
+  # CPU usage alerts
+  - alert: HighCPUUsage
+    expr: rate(process_cpu_seconds_total{job="chat-calls-service"}[5m]) > 0.8
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High CPU usage for chat-calls-service"
+      description: "CPU usage for chat-calls-service has exceeded 80% for the last 5 minutes."

@@ -1,0 +1,111 @@
+# Default values for job-search-service
+# This file is generated from Terraform variables
+
+# Deployment configuration
+replicaCount: ${replica_count}
+
+# Image configuration
+image:
+  repository: ${image_repository}
+  pullPolicy: IfNotPresent
+  tag: ${image_tag}
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: ${service_port}
+
+# Ingress configuration
+ingress:
+  enabled: ${ingress_enabled}
+  className: "nginx"
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    kubernetes.io/tls-acme: "true"
+  hosts:
+    - host: ${ingress_host}
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# Resource limits and requests
+resources:
+  limits:
+    cpu: ${cpu_limit}
+    memory: ${memory_limit}
+  requests:
+    cpu: ${cpu_request}
+    memory: ${memory_request}
+
+# Security context
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 3000
+  fsGroup: 2000
+
+# Pod security context
+podSecurityContext:
+  fsGroup: 2000
+
+# Horizontal Pod Autoscaler
+autoscaling:
+  enabled: true
+  minReplicas: ${min_replicas}
+  maxReplicas: ${max_replicas}
+  targetCPUUtilizationPercentage: ${target_cpu_utilization}
+  targetMemoryUtilizationPercentage: ${target_memory_utilization}
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}
+
+# Environment variables
+env:
+  NEXLIOX_ENV: production
+  NEXLIOX_AUTH_PORT: ${service_port}
+  NEXLIOX_AUTH_HOST: "0.0.0.0"
+  NEXLIOX_AUTH_CORS_ORIGIN: "*"
+  NEXLIOX_AUTH_DB_HOST: ${db_host}
+  NEXLIOX_AUTH_DB_PORT: ${db_port}
+  NEXLIOX_AUTH_DB_NAME: ${db_name}
+  NEXLIOX_AUTH_DB_USER: ${db_user}
+  NEXLIOX_AUTH_REDIS_URL: ${redis_url}
+  NEXLIOX_AUTH_KAFKA_BROKERS: ${kafka_brokers}
+
+# Secret references (using Vault CSI or similar)
+secrets:
+  dbPasswordRef: "vault:secret/data/auth/db#password"
+  redisPasswordRef: "vault:secret/data/auth/redis#password"
+  jwtSecretRef: "vault:secret/data/auth/jwt#secret"
+  twilioAccountSidRef: "vault:secret/data/auth/twilio#account_sid"
+  twilioAuthTokenRef: "vault:secret/data/auth/twilio#auth_token"
+  kafkaUsernameRef: "vault:secret/data/auth/kafka#username"
+  kafkaPasswordRef: "vault:secret/data/auth/kafka#password"
+  vaultTokenRef: "vault:secret/data/auth/vault#token"
+
+# ConfigMap data
+config:
+  logLevel: ${log_level}
+  authPort: ${service_port}
+  authHost: "0.0.0.0"
+  corsOrigin: "*"
+  dbHost: ${db_host}
+  dbPort: ${db_port}
+  dbName: ${db_name}
+  dbUser: ${db_user}
+  redisUrl: ${redis_url}
+  kafkaBrokers: ${kafka_brokers}
+
+# Service Monitor for Prometheus
+serviceMonitor:
+  enabled: true
+  additionalLabels: {}
+  interval: 30s
+  scrapeTimeout: 10s

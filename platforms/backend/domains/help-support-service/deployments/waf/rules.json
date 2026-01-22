@@ -1,0 +1,47 @@
+{
+  "rules": [
+    {
+      "id": "help-support-001",
+      "name": "Block excessive ticket creation",
+      "description": "Prevent abuse by limiting ticket creation rate",
+      "condition": {
+        "method": "POST",
+        "path": "/support/tickets",
+        "rateLimit": {
+          "requests": 10,
+          "window": "1m"
+        }
+      },
+      "action": "block"
+    },
+    {
+      "id": "help-support-002",
+      "name": "Block SQL injection attempts",
+      "description": "Prevent SQL injection attacks in ticket queries",
+      "condition": {
+        "path": "/support/*",
+        "patterns": [
+          "union.*select",
+          "insert.*into",
+          "drop.*table"
+        ]
+      },
+      "action": "block"
+    },
+    {
+      "id": "help-support-003",
+      "name": "Block XSS attempts",
+      "description": "Prevent cross-site scripting attacks in ticket content",
+      "condition": {
+        "path": "/support/*",
+        "patterns": [
+          "<script.*?>",
+          "javascript:",
+          "onerror=",
+          "onload="
+        ]
+      },
+      "action": "block"
+    }
+  ]
+}

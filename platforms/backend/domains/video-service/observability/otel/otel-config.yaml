@@ -1,0 +1,63 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+      http:
+
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: 'video-service'
+          static_configs:
+            - targets: ['localhost:3002']
+          metrics_path: '/metrics'
+          scrape_interval: 15s
+
+processors:
+  batch:
+  attributes:
+    actions:
+      - key: service.name
+        value: 'video-service'
+        action: insert
+      - key: service.namespace
+        value: 'nexliox'
+        action: insert
+
+exporters:
+  prometheus:
+    endpoint: "0.0.0.0:8889"
+    namespace: nexliox
+    const_labels:
+      service: video
+
+  otlp:
+    endpoint: otel-collector:4317
+    tls:
+      insecure: true
+
+  logging:
+    loglevel: info
+
+extensions:
+  health_check:
+  pprof:
+  zpages:
+
+service:
+  extensions: [health_check, pprof, zpages]
+  pipelines:
+    metrics:
+      receivers: [otlp, prometheus]
+      processors: [batch, attributes]
+      exporters: [prometheus, otlp, logging]
+    
+    traces:
+      receivers: [otlp]
+      processors: [batch, attributes]
+      exporters: [otlp, logging]
+    
+    logs:
+      receivers: [otlp]
+      processors: [batch, attributes]
+      exporters: [otlp, logging]

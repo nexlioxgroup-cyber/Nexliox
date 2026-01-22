@@ -1,0 +1,74 @@
+groups:
+- name: ecommerce-service-alerts
+  rules:
+  - alert: HighErrorRate
+    expr: rate(http_requests_total{status=~"5..", job="ecommerce-service"}[5m]) / rate(http_requests_total{job="ecommerce-service"}[5m]) > 0.01
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High error rate for ecommerce-service"
+      description: "Error rate for ecommerce-service is above 1% for more than 5 minutes"
+
+  - alert: HighLatency
+    expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="ecommerce-service"}[5m])) > 0.5
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High latency for ecommerce-service"
+      description: "95th percentile latency for ecommerce-service is above 500ms for more than 5 minutes"
+
+  - alert: ServiceDown
+    expr: up{job="ecommerce-service"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Ecommerce service is down"
+      description: "Ecommerce service has been down for more than 1 minute"
+
+  - alert: HighMemoryUsage
+    expr: process_resident_memory_bytes{job="ecommerce-service"} / 1024 / 1024 > 500
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High memory usage for ecommerce-service"
+      description: "Memory usage for ecommerce-service is above 500MB for more than 5 minutes"
+
+  - alert: HighCPUUsage
+    expr: rate(process_cpu_seconds_total{job="ecommerce-service"}[5m]) > 0.8
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High CPU usage for ecommerce-service"
+      description: "CPU usage for ecommerce-service is above 80% for more than 5 minutes"
+
+  - alert: DatabaseConnectionIssues
+    expr: ecommerce_database_connections_used / ecommerce_database_connections_max > 0.9
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Database connection issues for ecommerce-service"
+      description: "Database connection pool usage for ecommerce-service is above 90% for more than 5 minutes"
+
+  - alert: InventoryLockExpiration
+    expr: rate(inventory_locks_expired_total{job="ecommerce-service"}[5m]) > 10
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High inventory lock expiration rate"
+      description: "Inventory lock expiration rate for ecommerce-service is above 10 per minute for more than 5 minutes"
+
+  - alert: UnresolvedDisputes
+    expr: disputes_unresolved_count{job="ecommerce-service"} > 50
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High number of unresolved disputes"
+      description: "Number of unresolved disputes for ecommerce-service is above 50 for more than 10 minutes"

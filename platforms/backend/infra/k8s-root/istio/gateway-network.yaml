@@ -1,0 +1,161 @@
+---
+# Istio Ingress Gateway
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: nexliox-gateway
+  namespace: nexliox
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "*.nexliox.com"
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      tls:
+        mode: SIMPLE
+        credentialName: nexliox-tls-cert
+      hosts:
+        - "*.nexliox.com"
+---
+# VirtualService for API Gateway
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: api-gateway-vs
+  namespace: nexliox
+spec:
+  hosts:
+    - "api.nexliox.com"
+  gateways:
+    - nexliox-gateway
+  http:
+    # Auth service routes
+    - match:
+        - uri:
+            prefix: /auth
+      route:
+        - destination:
+            host: auth-service
+            port:
+              number: 3000
+      timeout: 30s
+    # User service routes
+    - match:
+        - uri:
+            prefix: /users
+      route:
+        - destination:
+            host: user-profile-service
+            port:
+              number: 3000
+      timeout: 30s
+    # Social feed routes
+    - match:
+        - uri:
+            prefix: /feed
+      route:
+        - destination:
+            host: social-feed-service
+            port:
+              number: 3000
+      timeout: 30s
+    # Video routes
+    - match:
+        - uri:
+            prefix: /videos
+      route:
+        - destination:
+            host: video-service
+            port:
+              number: 3000
+      timeout: 60s
+    # Search routes
+    - match:
+        - uri:
+            prefix: /search
+      route:
+        - destination:
+            host: search-discovery-service
+            port:
+              number: 3000
+      timeout: 20s
+    # Default 404
+    - route:
+        - destination:
+            host: api-gateway
+            port:
+              number: 8080
+      timeout: 10s
+---
+# Network Policy for ingress traffic
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nexliox-ingress
+  namespace: nexliox
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: istio-system
+      ports:
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 5000
+        - protocol: TCP
+          port: 8080
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 5000
+        - protocol: TCP
+          port: 8080
+---
+# Network Policy for egress
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nexliox-egress
+  namespace: nexliox
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    # Allow DNS
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: UDP
+          port: 53
+    # Allow internal communication
+    - to:
+        - podSelector: {}
+    # Allow external HTTPS
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 443
+    # Allow Kafka (event bus)
+    - to:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 9092

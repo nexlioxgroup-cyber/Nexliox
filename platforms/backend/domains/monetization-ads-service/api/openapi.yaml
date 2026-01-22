@@ -1,0 +1,1587 @@
+openapi: 3.1.0
+info:
+  title: Nexliox Monetization & Ads Service
+  description: Monetization and advertising service for Nexliox Platform
+  version: 1.0.0
+  contact:
+    name: Nexliox Engineering
+    email: engineering@nexliox.com
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: https://ads.nexliox.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the Monetization & Ads service
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: monetization-ads
+
+  /advertisers:
+    post:
+      summary: Create a new advertiser
+      description: Create a new advertiser account
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAdvertiserRequest'
+      responses:
+        '201':
+          description: Advertiser created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  advertiser:
+                    $ref: '#/components/schemas/Advertiser'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+
+  /advertisers/{id}:
+    get:
+      summary: Get advertiser by ID
+      description: Retrieve an advertiser by its ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Advertiser retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  advertiser:
+                    $ref: '#/components/schemas/Advertiser'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Advertiser not found
+
+    patch:
+      summary: Update advertiser
+      description: Update an advertiser account
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAdvertiserRequest'
+      responses:
+        '200':
+          description: Advertiser updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  advertiser:
+                    $ref: '#/components/schemas/Advertiser'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Advertiser not found
+
+    delete:
+      summary: Delete advertiser
+      description: Delete an advertiser account
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Advertiser deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Advertiser deleted successfully"
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Advertiser not found
+
+  /campaigns:
+    post:
+      summary: Create a new campaign
+      description: Create a new advertising campaign
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCampaignRequest'
+      responses:
+        '201':
+          description: Campaign created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  campaign:
+                    $ref: '#/components/schemas/Campaign'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+
+    get:
+      summary: Get all campaigns for an advertiser
+      description: Retrieve all campaigns for a specific advertiser
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: advertiserId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Campaigns retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  campaigns:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Campaign'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+
+  /campaigns/{id}:
+    get:
+      summary: Get campaign by ID
+      description: Retrieve a campaign by its ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Campaign retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  campaign:
+                    $ref: '#/components/schemas/Campaign'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Campaign not found
+
+    patch:
+      summary: Update campaign
+      description: Update a campaign
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCampaignRequest'
+      responses:
+        '200':
+          description: Campaign updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  campaign:
+                    $ref: '#/components/schemas/Campaign'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Campaign not found
+
+    delete:
+      summary: Delete campaign
+      description: Delete a campaign
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Campaign deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Campaign deleted successfully"
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Campaign not found
+
+  /creatives:
+    post:
+      summary: Create a new creative
+      description: Create a new creative asset
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCreativeRequest'
+      responses:
+        '201':
+          description: Creative created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  creative:
+                    $ref: '#/components/schemas/Creative'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+
+  /creatives/{id}:
+    get:
+      summary: Get creative by ID
+      description: Retrieve a creative by its ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Creative retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  creative:
+                    $ref: '#/components/schemas/Creative'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Creative not found
+
+    patch:
+      summary: Update creative
+      description: Update a creative asset
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCreativeRequest'
+      responses:
+        '200':
+          description: Creative updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  creative:
+                    $ref: '#/components/schemas/Creative'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Creative not found
+
+    delete:
+      summary: Delete creative
+      description: Delete a creative asset
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Creative deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Creative deleted successfully"
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Creative not found
+
+  /auctions/bid:
+    post:
+      summary: Submit a bid
+      description: Submit a bid for an auction
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                auctionId:
+                  type: string
+                  description: The ID of the auction
+                campaignId:
+                  type: string
+                  description: The ID of the campaign
+                creativeId:
+                  type: string
+                  description: The ID of the creative
+                bidderId:
+                  type: string
+                  description: The ID of the bidder
+                amount:
+                  type: number
+                  description: The bid amount
+                currency:
+                  type: string
+                  description: The currency of the bid
+              required:
+                - auctionId
+                - campaignId
+                - creativeId
+                - bidderId
+                - amount
+                - currency
+      responses:
+        '201':
+          description: Bid submitted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bid:
+                    $ref: '#/components/schemas/Bid'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '500':
+          description: Internal server error
+
+  /auctions/{id}/result:
+    get:
+      summary: Get auction result
+      description: Retrieve the result of an auction
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            description: The ID of the auction
+      responses:
+        '200':
+          description: Auction result retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  auctionResult:
+                    $ref: '#/components/schemas/AuctionResult'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Auction result not found
+        '500':
+          description: Internal server error
+
+  /auctions/{id}/determine-winner:
+    post:
+      summary: Determine auction winner
+      description: Determine the winner of an auction
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            description: The ID of the auction
+      responses:
+        '201':
+          description: Auction winner determined successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  auctionResult:
+                    $ref: '#/components/schemas/AuctionResult'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: No bids found for auction
+        '500':
+          description: Internal server error
+
+  /compliance/dsr/export:
+    get:
+      summary: Export user data
+      description: Export all data related to a user for DSR compliance
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+            description: The ID of the user whose data to export
+      responses:
+        '200':
+          description: User data exported successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: string
+                    description: Path to the exported data file
+                  status:
+                    type: string
+                    example: success
+        '400':
+          description: userId is required
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '500':
+          description: Internal server error
+
+  /compliance/dsr/delete:
+    post:
+      summary: Delete user data
+      description: Delete all data related to a user for DSR compliance
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  description: The ID of the user whose data to delete
+              required:
+                - userId
+      responses:
+        '200':
+          description: User data deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: User data deleted successfully
+        '400':
+          description: userId is required
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '500':
+          description: Internal server error
+
+  /compliance/dsr/anonymize:
+    post:
+      summary: Anonymize user data
+      description: Anonymize all data related to a user for DSR compliance
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  description: The ID of the user whose data to anonymize
+              required:
+                - userId
+      responses:
+        '200':
+          description: User data anonymized successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: User data anonymized successfully
+        '400':
+          description: userId is required
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '500':
+          description: Internal server error
+
+  /compliance/dsr/exists:
+    get:
+      summary: Check if user data exists
+      description: Check if any data exists for a user for DSR compliance
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+            description: The ID of the user to check for data
+      responses:
+        '200':
+          description: Check completed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exists:
+                    type: boolean
+                    description: Whether data exists for the user
+                  status:
+                    type: string
+                    example: success
+        '400':
+          description: userId is required
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '500':
+          description: Internal server error
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    CreateAdvertiserRequest:
+      type: object
+      required:
+        - name
+        - email
+      properties:
+        name:
+          type: string
+          example: "Example Advertiser"
+        email:
+          type: string
+          format: email
+          example: "advertiser@example.com"
+        tier:
+          type: string
+          enum: [standard, premium, enterprise]
+          example: "standard"
+        billingAddress:
+          type: string
+          example: "123 Main St, City, State 12345"
+        contactPhone:
+          type: string
+          example: "+1-555-123-4567"
+        kycStatus:
+          type: string
+          enum: [pending, verified, rejected]
+          example: "pending"
+
+    Advertiser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        name:
+          type: string
+          example: "Example Advertiser"
+        email:
+          type: string
+          format: email
+          example: "advertiser@example.com"
+        tier:
+          type: string
+          enum: [standard, premium, enterprise]
+          example: "standard"
+        billingAddress:
+          type: string
+          example: "123 Main St, City, State 12345"
+        contactPhone:
+          type: string
+          example: "+1-555-123-4567"
+        kycStatus:
+          type: string
+          enum: [pending, verified, rejected]
+          example: "pending"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    UpdateAdvertiserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Updated Advertiser Name"
+        email:
+          type: string
+          format: email
+          example: "updated@example.com"
+        tier:
+          type: string
+          enum: [standard, premium, enterprise]
+          example: "premium"
+        billingAddress:
+          type: string
+          example: "456 Updated St, City, State 67890"
+        contactPhone:
+          type: string
+          example: "+1-555-987-6543"
+        kycStatus:
+          type: string
+          enum: [pending, verified, rejected]
+          example: "verified"
+
+    CreateCampaignRequest:
+      type: object
+      required:
+        - advertiserId
+        - name
+        - type
+        - budget
+        - billingType
+        - bidAmount
+        - startDate
+        - endDate
+      properties:
+        advertiserId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        name:
+          type: string
+          example: "Summer Sale Campaign"
+        type:
+          type: string
+          enum: [display, video, native]
+          example: "display"
+        budget:
+          type: number
+          format: float
+          example: 5000.00
+        billingType:
+          type: string
+          enum: [cpm, cpc, cpa, flat_fee]
+          example: "cpm"
+        bidAmount:
+          type: number
+          format: float
+          example: 2.50
+        startDate:
+          type: string
+          format: date-time
+          example: "2023-06-01T00:00:00Z"
+        endDate:
+          type: string
+          format: date-time
+          example: "2023-06-30T23:59:59Z"
+        targeting:
+          type: object
+          example: {"geo": ["US", "CA"], "age": {"min": 18, "max": 65}}
+        pacingStrategy:
+          type: string
+          enum: [evenly, frontloaded, custom]
+          example: "evenly"
+
+    Campaign:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        advertiserId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        name:
+          type: string
+          example: "Summer Sale Campaign"
+        type:
+          type: string
+          enum: [display, video, native]
+          example: "display"
+        status:
+          type: string
+          enum: [draft, active, paused, completed, archived]
+          example: "active"
+        budget:
+          type: number
+          format: float
+          example: 5000.00
+        budgetSpent:
+          type: number
+          format: float
+          example: 1250.75
+        billingType:
+          type: string
+          enum: [cpm, cpc, cpa, flat_fee]
+          example: "cpm"
+        bidAmount:
+          type: number
+          format: float
+          example: 2.50
+        startDate:
+          type: string
+          format: date-time
+          example: "2023-06-01T00:00:00Z"
+        endDate:
+          type: string
+          format: date-time
+          example: "2023-06-30T23:59:59Z"
+        targeting:
+          type: object
+          example: {"geo": ["US", "CA"], "age": {"min": 18, "max": 65}}
+        creatives:
+          type: array
+          items:
+            type: string
+            format: uuid
+          example: ["234e4567-e89b-12d3-a456-426614174000", "345e4567-e89b-12d3-a456-426614174000"]
+        pacingStrategy:
+          type: string
+          enum: [evenly, frontloaded, custom]
+          example: "evenly"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    UpdateCampaignRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Updated Campaign Name"
+        status:
+          type: string
+          enum: [draft, active, paused, completed, archived]
+          example: "paused"
+        budget:
+          type: number
+          format: float
+          example: 7500.00
+        billingType:
+          type: string
+          enum: [cpm, cpc, cpa, flat_fee]
+          example: "cpc"
+        bidAmount:
+          type: number
+          format: float
+          example: 0.50
+        startDate:
+          type: string
+          format: date-time
+          example: "2023-06-01T00:00:00Z"
+        endDate:
+          type: string
+          format: date-time
+          example: "2023-07-31T23:59:59Z"
+        targeting:
+          type: object
+          example: {"geo": ["US", "CA", "MX"], "age": {"min": 21, "max": 65}}
+        pacingStrategy:
+          type: string
+          enum: [evenly, frontloaded, custom]
+          example: "frontloaded"
+
+    CreateCreativeRequest:
+      type: object
+      required:
+        - campaignId
+        - name
+        - type
+        - url
+        - width
+        - height
+        - fileSize
+        - mimeType
+      properties:
+        campaignId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        name:
+          type: string
+          example: "Summer Sale Banner"
+        type:
+          type: string
+          enum: [image, video, html]
+          example: "image"
+        url:
+          type: string
+          example: "https://example.com/creatives/summer-sale.jpg"
+        width:
+          type: integer
+          example: 300
+        height:
+          type: integer
+          example: 250
+        fileSize:
+          type: integer
+          example: 102400
+        mimeType:
+          type: string
+          example: "image/jpeg"
+        metadata:
+          type: object
+          example: {"altText": "Summer Sale Banner", "clickUrl": "https://example.com/sale"}
+
+    UpdateCreativeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Updated Summer Sale Banner"
+        type:
+          type: string
+          enum: [image, video, html]
+          example: "image"
+        status:
+          type: string
+          enum: [draft, active, paused, rejected]
+          example: "active"
+        url:
+          type: string
+          example: "https://example.com/creatives/updated-summer-sale.jpg"
+        width:
+          type: integer
+          example: 300
+        height:
+          type: integer
+          example: 250
+        fileSize:
+          type: integer
+          example: 102400
+        mimeType:
+          type: string
+          example: "image/jpeg"
+        metadata:
+          type: object
+          example: {"altText": "Updated Summer Sale Banner", "clickUrl": "https://example.com/updated-sale"}
+
+    Creative:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        campaignId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        name:
+          type: string
+          example: "Summer Sale Banner"
+        type:
+          type: string
+          enum: [image, video, html]
+          example: "image"
+        status:
+          type: string
+          enum: [draft, active, paused, rejected]
+          example: "active"
+        url:
+          type: string
+          example: "https://example.com/creatives/summer-sale.jpg"
+        width:
+          type: integer
+          example: 300
+        height:
+          type: integer
+          example: 250
+        fileSize:
+          type: integer
+          example: 102400
+        mimeType:
+          type: string
+          example: "image/jpeg"
+        metadata:
+          type: object
+          example: {"altText": "Summer Sale Banner", "clickUrl": "https://example.com/sale"}
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    SubmitBidRequest:
+      type: object
+      required:
+        - auctionId
+        - campaignId
+        - creativeId
+        - bidderId
+        - amount
+        - currency
+      properties:
+        auctionId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        campaignId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        creativeId:
+          type: string
+          format: uuid
+          example: "234e4567-e89b-12d3-a456-426614174000"
+        bidderId:
+          type: string
+          format: uuid
+          example: "345e4567-e89b-12d3-a456-426614174000"
+        amount:
+          type: number
+          format: float
+          example: 2.50
+        currency:
+          type: string
+          example: "USD"
+
+    Bid:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        auctionId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        campaignId:
+          type: string
+          format: uuid
+          example: "234e4567-e89b-12d3-a456-426614174000"
+        creativeId:
+          type: string
+          format: uuid
+          example: "345e4567-e89b-12d3-a456-426614174000"
+        bidderId:
+          type: string
+          format: uuid
+          example: "456e4567-e89b-12d3-a456-426614174000"
+        amount:
+          type: number
+          format: float
+          example: 2.50
+        currency:
+          type: string
+          example: "USD"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    RecordAuctionResultRequest:
+      type: object
+      required:
+        - auctionId
+        - winningBidId
+        - winningBidAmount
+      properties:
+        auctionId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        winningBidId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        winningBidAmount:
+          type: number
+          format: float
+          example: 2.50
+        impressions:
+          type: integer
+          example: 1000
+        clicks:
+          type: integer
+          example: 50
+        conversions:
+          type: integer
+          example: 5
+        revenue:
+          type: number
+          format: float
+          example: 2.50
+
+    AuctionResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        auctionId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        winningBidId:
+          type: string
+          format: uuid
+          example: "234e4567-e89b-12d3-a456-426614174000"
+        winningBidAmount:
+          type: number
+          format: float
+          example: 2.50
+        impressions:
+          type: integer
+          example: 1000
+        clicks:
+          type: integer
+          example: 50
+        conversions:
+          type: integer
+          example: 5
+        revenue:
+          type: number
+          format: float
+          example: 2.50
+        timestamp:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    TrackImpressionRequest:
+      type: object
+      required:
+        - auctionId
+        - campaignId
+        - creativeId
+        - userId
+        - adPlacementId
+        - viewabilityScore
+        - timeInView
+        - viewportWidth
+        - viewportHeight
+        - screenWidth
+        - screenHeight
+        - context
+      properties:
+        auctionId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        campaignId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        creativeId:
+          type: string
+          format: uuid
+          example: "234e4567-e89b-12d3-a456-426614174000"
+        userId:
+          type: string
+          format: uuid
+          example: "345e4567-e89b-12d3-a456-426614174000"
+        adPlacementId:
+          type: string
+          format: uuid
+          example: "456e4567-e89b-12d3-a456-426614174000"
+        viewabilityScore:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          example: 0.75
+        timeInView:
+          type: integer
+          example: 5
+        viewportWidth:
+          type: integer
+          example: 1920
+        viewportHeight:
+          type: integer
+          example: 1080
+        screenWidth:
+          type: integer
+          example: 1920
+        screenHeight:
+          type: integer
+          example: 1080
+        context:
+          type: object
+          properties:
+            pageUrl:
+              type: string
+              example: "https://example.com/page"
+            referrer:
+              type: string
+              example: "https://google.com"
+            userAgent:
+              type: string
+              example: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            ipAddress:
+              type: string
+              example: "192.168.1.1"
+        metadata:
+          type: object
+          example: {"customField": "value"}
+
+    TrackClickRequest:
+      type: object
+      required:
+        - impressionId
+        - auctionId
+        - campaignId
+        - creativeId
+        - userId
+        - adPlacementId
+        - context
+        - coordinates
+      properties:
+        impressionId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        auctionId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        campaignId:
+          type: string
+          format: uuid
+          example: "234e4567-e89b-12d3-a456-426614174000"
+        creativeId:
+          type: string
+          format: uuid
+          example: "345e4567-e89b-12d3-a456-426614174000"
+        userId:
+          type: string
+          format: uuid
+          example: "456e4567-e89b-12d3-a456-426614174000"
+        adPlacementId:
+          type: string
+          format: uuid
+          example: "567e4567-e89b-12d3-a456-426614174000"
+        context:
+          type: object
+          properties:
+            pageUrl:
+              type: string
+              example: "https://example.com/page"
+            referrer:
+              type: string
+              example: "https://google.com"
+            userAgent:
+              type: string
+              example: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            ipAddress:
+              type: string
+              example: "192.168.1.1"
+        coordinates:
+          type: object
+          properties:
+            x:
+              type: integer
+              example: 100
+            y:
+              type: integer
+              example: 50
+        metadata:
+          type: object
+          example: {"customField": "value"}
+
+    Impression:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        auctionId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        campaignId:
+          type: string
+          format: uuid
+          example: "234e4567-e89b-12d3-a456-426614174000"
+        creativeId:
+          type: string
+          format: uuid
+          example: "345e4567-e89b-12d3-a456-426614174000"
+        userId:
+          type: string
+          format: uuid
+          example: "456e4567-e89b-12d3-a456-426614174000"
+        adPlacementId:
+          type: string
+          format: uuid
+          example: "567e4567-e89b-12d3-a456-426614174000"
+        viewabilityScore:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          example: 0.75
+        timeInView:
+          type: integer
+          example: 5
+        viewportWidth:
+          type: integer
+          example: 1920
+        viewportHeight:
+          type: integer
+          example: 1080
+        screenWidth:
+          type: integer
+          example: 1920
+        screenHeight:
+          type: integer
+          example: 1080
+        context:
+          type: object
+          properties:
+            pageUrl:
+              type: string
+              example: "https://example.com/page"
+            referrer:
+              type: string
+              example: "https://google.com"
+            userAgent:
+              type: string
+              example: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            ipAddress:
+              type: string
+              example: "192.168.1.1"
+        metadata:
+          type: object
+          example: {"customField": "value"}
+        timestamp:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    Click:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        impressionId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        auctionId:
+          type: string
+          format: uuid
+          example: "234e4567-e89b-12d3-a456-426614174000"
+        campaignId:
+          type: string
+          format: uuid
+          example: "345e4567-e89b-12d3-a456-426614174000"
+        creativeId:
+          type: string
+          format: uuid
+          example: "456e4567-e89b-12d3-a456-426614174000"
+        userId:
+          type: string
+          format: uuid
+          example: "567e4567-e89b-12d3-a456-426614174000"
+        adPlacementId:
+          type: string
+          format: uuid
+          example: "678e4567-e89b-12d3-a456-426614174000"
+        context:
+          type: object
+          properties:
+            pageUrl:
+              type: string
+              example: "https://example.com/page"
+            referrer:
+              type: string
+              example: "https://google.com"
+            userAgent:
+              type: string
+              example: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            ipAddress:
+              type: string
+              example: "192.168.1.1"
+        coordinates:
+          type: object
+          properties:
+            x:
+              type: integer
+              example: 100
+            y:
+              type: integer
+              example: 50
+        metadata:
+          type: object
+          example: {"customField": "value"}
+        timestamp:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    OptInRequest:
+      type: object
+      required:
+        - creatorId
+        - adPlacementId
+      properties:
+        creatorId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        adPlacementId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+
+    SetRevenueSplitRequest:
+      type: object
+      required:
+        - creatorId
+        - adPlacementId
+        - revenueSplit
+      properties:
+        creatorId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        adPlacementId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        revenueSplit:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          example: 70.0
+
+    AdPlacement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        name:
+          type: string
+          example: "Homepage Banner"
+        type:
+          type: string
+          enum: [banner, sidebar, in_feed, video_preroll, video_midroll, video_postroll]
+          example: "banner"
+        width:
+          type: integer
+          example: 300
+        height:
+          type: integer
+          example: 250
+        minCpm:
+          type: number
+          format: float
+          example: 2.50
+        floorPrice:
+          type: number
+          format: float
+          example: 0.50
+        creatorId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        isOptInRequired:
+          type: boolean
+          example: true
+        revenueSplit:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          example: 70.0
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"

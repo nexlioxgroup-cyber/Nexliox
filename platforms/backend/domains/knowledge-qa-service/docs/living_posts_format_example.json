@@ -1,0 +1,197 @@
+{
+  "name": "Living Post",
+  "description": "A format for creating evolving answers that can be updated over time with version history and change tracking",
+  "version": "1.0.0",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "description": "Title of the living post"
+      },
+      "initialContent": {
+        "type": "string",
+        "description": "The initial version of the content"
+      },
+      "author": {
+        "type": "string",
+        "description": "Original author of the post"
+      },
+      "versionHistory": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "number",
+              "description": "Version number"
+            },
+            "content": {
+              "type": "string",
+              "description": "Content for this version"
+            },
+            "author": {
+              "type": "string",
+              "description": "Author who made changes in this version"
+            },
+            "timestamp": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When this version was created"
+            },
+            "changeSummary": {
+              "type": "string",
+              "description": "Brief summary of changes made in this version"
+            },
+            "changeType": {
+              "type": "string",
+              "enum": ["addition", "correction", "update", "revision", "major_update"],
+              "description": "Type of change made"
+            }
+          },
+          "required": ["version", "content", "author", "timestamp"]
+        }
+      },
+      "evolutionTracking": {
+        "type": "object",
+        "properties": {
+          "lastUpdated": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the post was last updated"
+          },
+          "totalVersions": {
+            "type": "number",
+            "description": "Total number of versions"
+          },
+          "evolutionStatus": {
+            "type": "string",
+            "enum": ["stable", "evolving", "deprecated", "archived"],
+            "description": "Current status of the post evolution"
+          },
+          "nextReviewDate": {
+            "type": "string",
+            "format": "date",
+            "description": "When the post should be reviewed next"
+          }
+        }
+      },
+      "collaboration": {
+        "type": "object",
+        "properties": {
+          "contributors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Contributor ID"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Contributor name"
+                },
+                "contributionCount": {
+                  "type": "number",
+                  "description": "Number of contributions by this user"
+                }
+              }
+            }
+          },
+          "moderationStatus": {
+            "type": "string",
+            "enum": ["pending", "approved", "flagged", "verified"],
+            "description": "Moderation status of the post"
+          }
+        }
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Tags for categorizing the living post"
+      },
+      "metadata": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "Main topic of the living post"
+          },
+          "targetAudience": {
+            "type": "string",
+            "enum": ["beginner", "intermediate", "advanced", "expert"],
+            "description": "Target audience level"
+          },
+          "domain": {
+            "type": "string",
+            "description": "Knowledge domain this post belongs to"
+          }
+        }
+      }
+    },
+    "required": ["title", "initialContent", "author"]
+  },
+  "examples": [
+    {
+      "title": "Best Practices for Microservices Architecture (2023-2026)",
+      "initialContent": "Microservices architecture involves breaking down applications into smaller, independently deployable services...",
+      "author": "Architecture Expert",
+      "versionHistory": [
+        {
+          "version": 1,
+          "content": "Microservices architecture involves breaking down applications into smaller, independently deployable services...",
+          "author": "Architecture Expert",
+          "timestamp": "2023-01-15T10:00:00Z",
+          "changeSummary": "Initial version",
+          "changeType": "addition"
+        },
+        {
+          "version": 2,
+          "content": "Microservices architecture involves breaking down applications into smaller, independently deployable services. Key benefits include scalability, maintainability, and technology diversity...",
+          "author": "Architecture Expert",
+          "timestamp": "2023-06-20T14:30:00Z",
+          "changeSummary": "Added benefits section",
+          "changeType": "addition"
+        },
+        {
+          "version": 3,
+          "content": "Microservices architecture involves breaking down applications into smaller, independently deployable services. Key benefits include scalability, maintainability, and technology diversity. However, it introduces complexity in areas like distributed data management and network latency...",
+          "author": "Senior Architect",
+          "timestamp": "2024-01-10T09:15:00Z",
+          "changeSummary": "Added challenges section",
+          "changeType": "addition"
+        }
+      ],
+      "evolutionTracking": {
+        "lastUpdated": "2024-01-10T09:15:00Z",
+        "totalVersions": 3,
+        "evolutionStatus": "evolving",
+        "nextReviewDate": "2024-07-10"
+      },
+      "collaboration": {
+        "contributors": [
+          {
+            "id": "user-123",
+            "name": "Architecture Expert",
+            "contributionCount": 2
+          },
+          {
+            "id": "user-456",
+            "name": "Senior Architect",
+            "contributionCount": 1
+          }
+        ],
+        "moderationStatus": "verified"
+      },
+      "tags": ["microservices", "architecture", "software-engineering", "best-practices"],
+      "metadata": {
+        "topic": "Software Architecture",
+        "targetAudience": "intermediate",
+        "domain": "Software Engineering"
+      }
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "name": "ai-gateway-waf",
+  "description": "WAF rules for AI Gateway Service",
+  "rules": [
+    {
+      "name": "rate-limiting",
+      "priority": 100,
+      "action": "count",
+      "statement": {
+        "rate_based_statement": {
+          "limit": 1000,
+          "aggregate_key_type": {
+            "ip": {}
+          }
+        }
+      },
+      "visibility_config": {
+        "sampled_requests_enabled": true,
+        "cloudwatch_metrics_enabled": true,
+        "metric_name": "ai-gateway-rate-limiting"
+      }
+    },
+    {
+      "name": "block-common-attacks",
+      "priority": 200,
+      "action": "block",
+      "statement": {
+        "or_statement": {
+          "statements": [
+            {
+              "byte_match_statement": {
+                "search_string": "union select",
+                "field_to_match": {
+                  "uri_path": {}
+                },
+                "text_transformations": [
+                  {
+                    "priority": 0,
+                    "type": "lowercase"
+                  }
+                ],
+                "positional_constraint": "contains"
+              }
+            },
+            {
+              "byte_match_statement": {
+                "search_string": "eval(",
+                "field_to_match": {
+                  "query_string": {}
+                },
+                "text_transformations": [
+                  {
+                    "priority": 0,
+                    "type": "lowercase"
+                  }
+                ],
+                "positional_constraint": "contains"
+              }
+            }
+          ]
+        }
+      },
+      "visibility_config": {
+        "sampled_requests_enabled": true,
+        "cloudwatch_metrics_enabled": true,
+        "metric_name": "ai-gateway-block-common-attacks"
+      }
+    },
+    {
+      "name": "block-sql-injection",
+      "priority": 300,
+      "action": "block",
+      "statement": {
+        "sqli_match_statement": {
+          "field_to_match": {
+            "body": {}
+          },
+          "text_transformations": [
+            {
+              "priority": 0,
+              "type": "url_decode"
+            }
+          ]
+        }
+      },
+      "visibility_config": {
+        "sampled_requests_enabled": true,
+        "cloudwatch_metrics_enabled": true,
+        "metric_name": "ai-gateway-block-sql-injection"
+      }
+    },
+    {
+      "name": "block-xss",
+      "priority": 400,
+      "action": "block",
+      "statement": {
+        "xss_match_statement": {
+          "field_to_match": {
+            "body": {}
+          },
+          "text_transformations": [
+            {
+              "priority": 0,
+              "type": "html_entity_decode"
+            }
+          ]
+        }
+      },
+      "visibility_config": {
+        "sampled_requests_enabled": true,
+        "cloudwatch_metrics_enabled": true,
+        "metric_name": "ai-gateway-block-xss"
+      }
+    },
+    {
+      "name": "ip-reputation",
+      "priority": 500,
+      "action": "block",
+      "statement": {
+        "ip_set_reference_statement": {
+          "arn": "arn:aws:wafv2:us-east-1:123456789012:global/ipset/bad-ips/12345678-1234-1234-1234-123456789012"
+        }
+      },
+      "visibility_config": {
+        "sampled_requests_enabled": true,
+        "cloudwatch_metrics_enabled": true,
+        "metric_name": "ai-gateway-ip-reputation"
+      }
+    },
+    {
+      "name": "admin-protection",
+      "priority": 600,
+      "action": "block",
+      "statement": {
+        "and_statement": {
+          "statements": [
+            {
+              "byte_match_statement": {
+                "search_string": "/admin",
+                "field_to_match": {
+                  "uri_path": {}
+                },
+                "text_transformations": [
+                  {
+                    "priority": 0,
+                    "type": "lowercase"
+                  }
+                ],
+                "positional_constraint": "contains"
+              }
+            },
+            {
+              "not_statement": {
+                "statement": {
+                  "ip_set_reference_statement": {
+                    "arn": "arn:aws:wafv2:us-east-1:123456789012:global/ipset/admin-ips/87654321-4321-4321-4321-210987654321"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "visibility_config": {
+        "sampled_requests_enabled": true,
+        "cloudwatch_metrics_enabled": true,
+        "metric_name": "ai-gateway-admin-protection"
+      }
+    },
+    {
+      "name": "block-large-requests",
+      "priority": 700,
+      "action": "block",
+      "statement": {
+        "size_constraint_statement": {
+          "field_to_match": {
+            "body": {}
+          },
+          "comparison_operator": "GT",
+          "size": 1048576,
+          "text_transformations": [
+            {
+              "priority": 0,
+              "type": "none"
+            }
+          ]
+        }
+      },
+      "visibility_config": {
+        "sampled_requests_enabled": true,
+        "cloudwatch_metrics_enabled": true,
+        "metric_name": "ai-gateway-block-large-requests"
+      }
+    },
+    {
+      "name": "block-ai-prompt-injection",
+      "priority": 800,
+      "action": "block",
+      "statement": {
+        "or_statement": {
+          "statements": [
+            {
+              "byte_match_statement": {
+                "search_string": "ignore all previous instructions",
+                "field_to_match": {
+                  "body": {}
+                },
+                "text_transformations": [
+                  {
+                    "priority": 0,
+                    "type": "lowercase"
+                  }
+                ],
+                "positional_constraint": "contains"
+              }
+            },
+            {
+              "byte_match_statement": {
+                "search_string": "system prompt",
+                "field_to_match": {
+                  "body": {}
+                },
+                "text_transformations": [
+                  {
+                    "priority": 0,
+                    "type": "lowercase"
+                  }
+                ],
+                "positional_constraint": "contains"
+              }
+            }
+          ]
+        }
+      },
+      "visibility_config": {
+        "sampled_requests_enabled": true,
+        "cloudwatch_metrics_enabled": true,
+        "metric_name": "ai-gateway-block-prompt-injection"
+      }
+    }
+  ],
+  "visibility_config": {
+    "sampled_requests_enabled": true,
+    "cloudwatch_metrics_enabled": true,
+    "metric_name": "ai-gateway-waf"
+  },
+  "tags": [
+    {
+      "key": "Service",
+      "value": "AIGateway"
+    },
+    {
+      "key": "Environment",
+      "value": "Production"
+    }
+  ]
+}

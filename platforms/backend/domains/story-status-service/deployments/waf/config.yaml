@@ -1,0 +1,48 @@
+# WAF Configuration for Story & Status Service
+name: "story-status-waf"
+rules:
+  - id: 1001
+    name: "Block SQL Injection Attempts"
+    severity: "high"
+    conditions:
+      - type: "regex"
+        pattern: "(?i)(union|select|insert|update|delete|drop|create|alter|exec|execute)"
+        field: "request.body"
+    action: "block"
+  
+  - id: 1002
+    name: "Block Path Traversal Attempts"
+    severity: "high"
+    conditions:
+      - type: "regex"
+        pattern: "(\.\.\/|\.\/|\/etc\/|C:\\\\)"
+        field: "request.path"
+    action: "block"
+  
+  - id: 1003
+    name: "Rate Limit API Requests"
+    severity: "medium"
+    conditions:
+      - type: "rate_limit"
+        limit: 100
+        window: 60
+        key: "client.ip"
+    action: "throttle"
+  
+  - id: 1004
+    name: "Block Malicious User Agents"
+    severity: "medium"
+    conditions:
+      - type: "regex"
+        pattern: "(curl|wget|python-requests|httpclient)"
+        field: "request.headers.user-agent"
+    action: "block"
+  
+  - id: 1005
+    name: "Limit Request Size"
+    severity: "low"
+    conditions:
+      - type: "size_limit"
+        limit: 10485760  # 10MB
+        field: "request.body"
+    action: "block"

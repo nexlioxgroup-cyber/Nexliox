@@ -1,0 +1,108 @@
+groups:
+- name: community-live-service
+  rules:
+  # Latency alerts
+  - alert: CommunityCreationLatencyHigh
+    expr: histogram_quantile(0.95, sum(rate(community_creation_duration_seconds_bucket[5m])) by (le)) > 0.3
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Community creation latency is high"
+      description: "Community creation p95 latency is above 300ms for more than 5 minutes"
+
+  - alert: CommunitySearchLatencyHigh
+    expr: histogram_quantile(0.95, sum(rate(community_search_duration_seconds_bucket[5m])) by (le)) > 0.12
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Community search latency is high"
+      description: "Community search p95 latency is above 120ms for more than 5 minutes"
+
+  - alert: LiveSessionStartLatencyHigh
+    expr: histogram_quantile(0.95, sum(rate(live_session_start_duration_seconds_bucket[5m])) by (le)) > 3
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Live session start latency is high"
+      description: "Live session start p95 latency is above 3 seconds for more than 5 minutes"
+
+  # Availability alerts
+  - alert: CommunityServiceDown
+    expr: up{job="community-live-service"} == 0
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Community & Live Service is down"
+      description: "Community & Live Service has been down for more than 5 minutes"
+
+  - alert: CommunityServiceAvailabilityLow
+    expr: avg_over_time(community_request_success_rate[10m]) < 0.995
+    for: 10m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Community service availability is low"
+      description: "Community service availability has been below 99.5% for more than 10 minutes"
+
+  # Error rate alerts
+  - alert: CommunityMembershipErrorRateHigh
+    expr: sum(rate(membership_operation_errors_total[5m])) / sum(rate(membership_operation_total[5m])) > 0.005
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Community membership error rate is high"
+      description: "Community membership operation error rate is above 0.5% for more than 5 minutes"
+
+  # Live streaming alerts
+  - alert: LiveArchiveUploadFailureRateHigh
+    expr: sum(rate(live_archive_upload_failures_total[5m])) / sum(rate(live_archive_upload_attempts_total[5m])) > 0.05
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Live archive upload failure rate is high"
+      description: "Live archive upload failure rate is above 5% for more than 5 minutes"
+
+  # Chat moderation alerts
+  - alert: ChatModerationSpikes
+    expr: sum(rate(live_chat_moderation_actions_total[5m])) > 100
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Chat moderation spikes detected"
+      description: "High volume of chat moderation actions detected in the last 5 minutes"
+
+  - alert: LiveChatModerationRateHigh
+    expr: live_chat_moderation_rate > 0.1
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Live chat moderation rate is high"
+      description: "Live chat moderation rate is above 10% for more than 5 minutes"
+
+  # Payment alerts
+  - alert: SubscriptionPaymentFailures
+    expr: sum(rate(subscription_payment_failures_total[5m])) > 10
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Subscription payment failures detected"
+      description: "High number of subscription payment failures detected in the last 5 minutes"
+
+  # Stream alerts
+  - alert: StreamLatencyHigh
+    expr: histogram_quantile(0.95, sum(rate(stream_latency_seconds_bucket[5m])) by (le)) > 2
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Stream latency is high"
+      description: "Stream p95 latency is above 2 seconds for more than 5 minutes"

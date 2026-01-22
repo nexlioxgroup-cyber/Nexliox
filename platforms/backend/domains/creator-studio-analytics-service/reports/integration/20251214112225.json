@@ -1,0 +1,99 @@
+{
+  "testRun": {
+    "timestamp": "2025-12-14T11:22:25Z",
+    "service": "Creator Studio & Analytics Service",
+    "version": "1.0.0"
+  },
+  "apiEndpoints": [
+    {
+      "endpoint": "/health",
+      "method": "GET",
+      "status": "PASS",
+      "responseCode": 200,
+      "latency": "1-5ms",
+      "notes": "Health check endpoint working correctly"
+    },
+    {
+      "endpoint": "/creator/{id}/dashboard",
+      "method": "GET",
+      "status": "FAIL",
+      "responseCode": 500,
+      "latency": "N/A",
+      "notes": "Endpoint consistently returns 500 Internal Server Error"
+    },
+    {
+      "endpoint": "/creator/{id}/analytics",
+      "method": "GET",
+      "status": "FAIL",
+      "responseCode": 500,
+      "latency": "N/A",
+      "notes": "Endpoint consistently returns 500 Internal Server Error"
+    },
+    {
+      "endpoint": "/creator",
+      "method": "POST",
+      "status": "UNKNOWN",
+      "responseCode": "N/A",
+      "latency": "N/A",
+      "notes": "Not tested in load test due to authentication requirements"
+    },
+    {
+      "endpoint": "/creator/{id}",
+      "method": "GET",
+      "status": "UNKNOWN",
+      "responseCode": "N/A",
+      "latency": "N/A",
+      "notes": "Not tested in load test"
+    },
+    {
+      "endpoint": "/creator/{id}/schedule",
+      "method": "POST",
+      "status": "UNKNOWN",
+      "responseCode": "N/A",
+      "latency": "N/A",
+      "notes": "Not tested in load test due to authentication requirements"
+    },
+    {
+      "endpoint": "/creator/{id}/claim",
+      "method": "POST",
+      "status": "UNKNOWN",
+      "responseCode": "N/A",
+      "latency": "N/A",
+      "notes": "Not tested in load test"
+    },
+    {
+      "endpoint": "/creator/{id}/payouts",
+      "method": "GET",
+      "status": "UNKNOWN",
+      "responseCode": "N/A",
+      "latency": "N/A",
+      "notes": "Not tested in load test"
+    },
+    {
+      "endpoint": "/creator/{id}/payouts",
+      "method": "POST",
+      "status": "UNKNOWN",
+      "responseCode": "N/A",
+      "latency": "N/A",
+      "notes": "Not tested in load test due to authentication requirements"
+    }
+  ],
+  "performance": {
+    "p95Latency": "15.71ms",
+    "targetP95": "<200ms",
+    "p95Status": "PASS",
+    "errorRate": "66.66%",
+    "targetErrorRate": "<0.5%",
+    "errorRateStatus": "FAIL",
+    "requestsPerSecond": 1603,
+    "totalRequests": 288624,
+    "successfulRequests": 96208,
+    "failedRequests": 192416
+  },
+  "recommendations": [
+    "Investigate and fix database connection issues causing 500 errors",
+    "Implement proper error handling for creator-related endpoints",
+    "Ensure all service dependencies are properly configured",
+    "Re-run integration tests after fixing the underlying issues"
+  ]
+}

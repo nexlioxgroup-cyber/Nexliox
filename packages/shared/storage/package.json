@@ -1,0 +1,34 @@
+{
+  "name": "@nexliox/storage",
+  "version": "1.0.0",
+  "description": "Storage utilities for Nexliox platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc -w",
+    "test": "jest",
+    "test:watch": "jest --watch"
+  },
+  "keywords": [
+    "storage",
+    "database",
+    "postgres",
+    "nexliox"
+  ],
+  "author": "Nexliox Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "typescript": "^5.2.2"
+  },
+  "dependencies": {
+    "@nexliox/logger": "file:../logger",
+    "@nexliox/types": "file:../types",
+    "@types/pg": "^8.6.0",
+    "pg": "^8.8.0"
+  }
+}

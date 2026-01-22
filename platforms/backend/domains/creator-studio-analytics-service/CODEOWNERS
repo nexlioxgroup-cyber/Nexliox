@@ -1,0 +1,31 @@
+# Code owners for Creator Studio & Analytics Service
+
+# Default owners
+* @nexliox/creator-platform-team
+
+# API specifications
+api/* @nexliox/api-team
+
+# Configuration files
+config/* @nexliox/platform-team
+
+# Database migrations
+migrations/* @nexliox/database-team
+
+# Documentation
+docs/* @nexliox/documentation-team
+
+# Source code
+src/* @nexliox/creator-platform-team
+
+# Tests
+tests/* @nexliox/qa-team
+
+# Deployment files
+deployments/* @nexliox/devops-team
+
+# Observability
+observability/* @nexliox/sre-team
+
+# Scripts
+scripts/* @nexliox/platform-team

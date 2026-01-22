@@ -1,0 +1,97 @@
+# Default values for events-scheduling-service
+
+# Deployment configuration
+replicaCount: 1
+
+# Image configuration
+image:
+  repository: nexliox/events-scheduling-service
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 3000
+
+# Ingress configuration
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    kubernetes.io/tls-acme: "true"
+  hosts:
+    - host: events-scheduling.nexliox.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: events-scheduling-tls
+  #    hosts:
+  #      - events-scheduling.nexliox.local
+
+# Resource limits and requests
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+# Horizontal Pod Autoscaler
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}
+
+# Service Account
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# Environment variables
+env:
+  NEXLIOX_ENV: production
+  NEXLIOX_EVENTS_SCHEDULING_PORT: "3000"
+  NEXLIOX_EVENTS_SCHEDULING_HOST: "0.0.0.0"
+  NEXLIOX_EVENTS_SCHEDULING_CORS_ORIGIN: "*"
+  NEXLIOX_EVENTS_SCHEDULING_DB_HOST: "postgres"
+  NEXLIOX_EVENTS_SCHEDULING_DB_PORT: "5432"
+  NEXLIOX_EVENTS_SCHEDULING_DB_NAME: "nexliox_events"
+  NEXLIOX_EVENTS_SCHEDULING_DB_USER: "postgres"
+  NEXLIOX_EVENTS_SCHEDULING_REDIS_URL: "redis://redis:6379"
+  NEXLIOX_EVENTS_SCHEDULING_KAFKA_BROKERS: "kafka:9092"
+  NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_ADDRESS: "temporal:7233"
+  NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_NAMESPACE: "default"
+  NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_TASK_QUEUE: "events-scheduling-task-queue"
+
+# Secret references (using Vault CSI or similar)
+secrets:
+  dbPasswordRef: "vault:secret/data/events/db#password"
+  redisPasswordRef: "vault:secret/data/events/redis#password"
+  jwtSecretRef: "vault:secret/data/events/jwt#secret"
+  kafkaUsernameRef: "vault:secret/data/events/kafka#username"
+  kafkaPasswordRef: "vault:secret/data/events/kafka#password"
+  temporalCertRef: "vault:secret/data/events/temporal#cert"
+  googleClientIdRef: "vault:secret/data/events/google#client_id"
+  googleClientSecretRef: "vault:secret/data/events/google#client_secret"
+  outlookClientIdRef: "vault:secret/data/events/outlook#client_id"
+  outlookClientSecretRef: "vault:secret/data/events/outlook#client_secret"
+
+# ConfigMap data
+config:
+  logLevel: "info"

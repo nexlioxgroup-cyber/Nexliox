@@ -1,0 +1,120 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "knowledge-qa-service.fullname" . }}
+  labels:
+    {{- include "knowledge-qa-service.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "knowledge-qa-service.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "knowledge-qa-service.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "knowledge-qa-service.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port | int }}
+              protocol: TCP
+          env:
+            - name: NEXLIOX_ENV
+              value: {{ .Values.env.NEXLIOX_ENV | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_SERVICE_PORT
+              value: {{ .Values.env.NEXLIOX_KNOWLEDGE_QA_SERVICE_PORT | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_SERVICE_HOST
+              value: "0.0.0.0"
+            - name: NEXLIOX_KNOWLEDGE_QA_LOG_LEVEL
+              value: {{ .Values.env.NEXLIOX_KNOWLEDGE_QA_LOG_LEVEL | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_LOG_FORMAT
+              value: {{ .Values.env.NEXLIOX_KNOWLEDGE_QA_LOG_FORMAT | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_AI_SUGGESTIONS_ENABLED
+              value: {{ .Values.env.NEXLIOX_KNOWLEDGE_QA_AI_SUGGESTIONS_ENABLED | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_EXPERT_RECOGNITION_ENABLED
+              value: {{ .Values.env.NEXLIOX_KNOWLEDGE_QA_EXPERT_RECOGNITION_ENABLED | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_DB_HOST
+              value: {{ .Values.database.host | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_DB_PORT
+              value: {{ .Values.database.port | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_DB_NAME
+              value: {{ .Values.database.name | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_DB_USER
+              value: {{ .Values.database.user | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.passwordRef }}
+                  key: password
+            - name: NEXLIOX_KNOWLEDGE_QA_REDIS_HOST
+              value: {{ .Values.redis.host | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_REDIS_PORT
+              value: {{ .Values.redis.port | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.redis.passwordRef }}
+                  key: password
+            - name: NEXLIOX_KNOWLEDGE_QA_KAFKA_BROKERS
+              value: {{ .Values.kafka.brokers | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_KAFKA_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.kafka.usernameRef }}
+                  key: username
+            - name: NEXLIOX_KNOWLEDGE_QA_KAFKA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.kafka.passwordRef }}
+                  key: password
+            - name: NEXLIOX_KNOWLEDGE_QA_AI_GATEWAY_URL
+              value: {{ .Values.aiGateway.url | quote }}
+            - name: NEXLIOX_KNOWLEDGE_QA_AI_GATEWAY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.aiGateway.apiKeyRef }}
+                  key: api-key
+            - name: NEXLIOX_KNOWLEDGE_QA_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.jwt.secretRef }}
+                  key: secret
+            - name: NEXLIOX_KNOWLEDGE_QA_JWT_ALGORITHM
+              value: {{ .Values.jwt.algorithm | quote }}
+          livenessProbe:
+            {{- toYaml .Values.livenessProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.readinessProbe | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

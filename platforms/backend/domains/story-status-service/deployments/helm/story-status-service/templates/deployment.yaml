@@ -1,0 +1,113 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "story-status-service.fullname" . }}
+  labels:
+    {{- include "story-status-service.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "story-status-service.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "story-status-service.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "story-status-service.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          env:
+            - name: NEXLIOX_ENV
+              value: {{ .Values.env.NEXLIOX_ENV | quote }}
+            - name: NEXLIOX_STORY_PORT
+              value: {{ .Values.env.NEXLIOX_STORY_PORT | quote }}
+            - name: NEXLIOX_STORY_HOST
+              value: {{ .Values.env.NEXLIOX_STORY_HOST | quote }}
+            - name: NEXLIOX_STORY_CORS_ORIGIN
+              value: {{ .Values.env.NEXLIOX_STORY_CORS_ORIGIN | quote }}
+            - name: NEXLIOX_STORY_DB_HOST
+              value: {{ .Values.env.NEXLIOX_STORY_DB_HOST | quote }}
+            - name: NEXLIOX_STORY_DB_PORT
+              value: {{ .Values.env.NEXLIOX_STORY_DB_PORT | quote }}
+            - name: NEXLIOX_STORY_DB_NAME
+              value: {{ .Values.env.NEXLIOX_STORY_DB_NAME | quote }}
+            - name: NEXLIOX_STORY_DB_USER
+              value: {{ .Values.env.NEXLIOX_STORY_DB_USER | quote }}
+            - name: NEXLIOX_STORY_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "story-status-service.fullname" . }}-secrets
+                  key: db-password
+            - name: NEXLIOX_STORY_REDIS_URL
+              value: {{ .Values.env.NEXLIOX_STORY_REDIS_URL | quote }}
+            - name: NEXLIOX_STORY_KAFKA_BROKERS
+              value: {{ .Values.env.NEXLIOX_STORY_KAFKA_BROKERS | quote }}
+            - name: NEXLIOX_STORY_STORAGE_ENDPOINT
+              value: {{ .Values.env.NEXLIOX_STORY_STORAGE_ENDPOINT | quote }}
+            - name: NEXLIOX_STORY_STORAGE_REGION
+              value: {{ .Values.env.NEXLIOX_STORY_STORAGE_REGION | quote }}
+            - name: NEXLIOX_STORY_STORAGE_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "story-status-service.fullname" . }}-secrets
+                  key: storage-access-key
+            - name: NEXLIOX_STORY_STORAGE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "story-status-service.fullname" . }}-secrets
+                  key: storage-secret-key
+            - name: NEXLIOX_STORY_LOG_LEVEL
+              value: {{ .Values.config.logLevel | quote }}
+            - name: NEXLIOX_STORY_TTL_HOURS
+              value: {{ .Values.config.storyTTLHours | quote }}
+            - name: NEXLIOX_STORY_HIGHLIGHT_LIMIT
+              value: {{ .Values.config.highlightLimit | quote }}
+            - name: NEXLIOX_STORY_DRAFT_RETENTION_DAYS
+              value: {{ .Values.config.draftRetentionDays | quote }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

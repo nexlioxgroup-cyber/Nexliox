@@ -1,0 +1,84 @@
+# Development environment values for events-scheduling-service
+
+# Deployment configuration
+replicaCount: 1
+
+# Image configuration
+image:
+  repository: nexliox/events-scheduling-service
+  pullPolicy: IfNotPresent
+  tag: "dev-latest"
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 3000
+
+# Ingress configuration
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    kubernetes.io/tls-acme: "true"
+  hosts:
+    - host: events-scheduling.dev.nexliox.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# Resource limits and requests (development - lower resources)
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 128Mi
+
+# Horizontal Pod Autoscaler (disabled in development)
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+
+# Environment variables
+env:
+  NEXLIOX_ENV: development
+  NEXLIOX_EVENTS_SCHEDULING_PORT: "3000"
+  NEXLIOX_EVENTS_SCHEDULING_HOST: "0.0.0.0"
+  NEXLIOX_EVENTS_SCHEDULING_CORS_ORIGIN: "*"
+  NEXLIOX_EVENTS_SCHEDULING_DB_HOST: "postgres-dev"
+  NEXLIOX_EVENTS_SCHEDULING_DB_PORT: "5432"
+  NEXLIOX_EVENTS_SCHEDULING_DB_NAME: "nexliox_events_dev"
+  NEXLIOX_EVENTS_SCHEDULING_DB_USER: "postgres"
+  NEXLIOX_EVENTS_SCHEDULING_REDIS_URL: "redis://redis-dev:6379"
+  NEXLIOX_EVENTS_SCHEDULING_KAFKA_BROKERS: "kafka-dev:9092"
+  NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_ADDRESS: "temporal-dev:7233"
+  NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_NAMESPACE: "dev"
+  NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_TASK_QUEUE: "events-scheduling-dev-task-queue"
+
+# Secret references (using Vault CSI or similar)
+secrets:
+  dbPasswordRef: "vault:secret/data/events/dev/db#password"
+  redisPasswordRef: "vault:secret/data/events/dev/redis#password"
+  jwtSecretRef: "vault:secret/data/events/dev/jwt#secret"
+  kafkaUsernameRef: "vault:secret/data/events/dev/kafka#username"
+  kafkaPasswordRef: "vault:secret/data/events/dev/kafka#password"
+  temporalCertRef: "vault:secret/data/events/dev/temporal#cert"
+  googleClientIdRef: "vault:secret/data/events/dev/google#client_id"
+  googleClientSecretRef: "vault:secret/data/events/dev/google#client_secret"
+  outlookClientIdRef: "vault:secret/data/events/dev/outlook#client_id"
+  outlookClientSecretRef: "vault:secret/data/events/dev/outlook#client_secret"
+
+# ConfigMap data
+config:
+  logLevel: "debug"
+
+# Service Account
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""

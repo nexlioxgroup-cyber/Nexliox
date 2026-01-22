@@ -1,0 +1,11 @@
+{
+  "defaultEnv": "development",
+  "development": {
+    "driver": "pg",
+    "host": "localhost",
+    "port": 5432,
+    "database": "ecommerce_test",
+    "username": "test_user",
+    "password": "test_password"
+  }
+}

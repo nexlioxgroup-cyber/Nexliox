@@ -1,0 +1,22 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: user-settings-privacy-service
+  namespace: nexliox
+spec:
+  hosts:
+    - user-settings-privacy-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/settings
+      route:
+        - destination:
+            host: user-settings-privacy-service
+            port:
+              number: 3000
+      timeout: 30s
+      retries:
+        attempts: 3
+        perTryTimeout: 10s
+        retryOn: 5xx,reset,connect-failure

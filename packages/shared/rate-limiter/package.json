@@ -1,0 +1,31 @@
+{
+  "name": "@nexliox/rate-limiter",
+  "version": "1.0.0",
+  "description": "Shared rate limiting package for Nexliox microservices",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "redis": "^4.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^4.5.0",
+    "@types/node": "^16.0.0"
+  },
+  "peerDependencies": {
+    "fastify": "^3.0.0"
+  },
+  "keywords": [
+    "rate-limiting",
+    "redis",
+    "microservices"
+  ],
+  "author": "Nexliox Team",
+  "license": "MIT"
+}

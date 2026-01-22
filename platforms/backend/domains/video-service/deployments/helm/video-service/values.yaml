@@ -1,0 +1,85 @@
+# Video Service Helm Chart Values
+
+# Service configuration
+replicaCount: 1
+
+image:
+  repository: nexliox/video-service
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 3003
+
+# Environment variables
+env:
+  PORT: "3003"
+  HOST: "0.0.0.0"
+  LOG_LEVEL: "info"
+  DATABASE_URL: "postgresql://user:password@localhost:5432/video_db"
+  DATABASE_POOL_SIZE: "10"
+  JWT_SECRET: "your-jwt-secret-here"
+  CORS_ORIGINS: "http://localhost:3000,https://nexliox.com"
+  NEXLIOX_REDIS_URL: "redis://localhost:6379"
+
+# Resource limits
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+# Autoscaling
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+
+# Ingress configuration
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: video-service.local
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls: []
+
+# Security configurations
+security:
+  waf:
+    enabled: true
+    rules: |
+      # Block SQL injection attempts
+      SecRule ARGS "@rx (?i)(union|select|insert|update|delete|drop|create|alter|exec|execute)" \
+        "id:1001,phase:2,block,msg:'SQL Injection Attack Detected',logdata:'Matched Data: %{TX.0}',severity:'CRITICAL'"
+      
+      # Block XSS attempts
+      SecRule ARGS "@rx (?i)(<script|javascript:|vbscript:|onload|onerror)" \
+        "id:1002,phase:2,block,msg:'XSS Attack Detected',logdata:'Matched Data: %{TX.0}',severity:'HIGH'"
+      
+      # Rate limiting
+      SecAction "id:1003,phase:1,pass,nolog,initcol:ip=%{REMOTE_ADDR}"
+      SecRule IP:ACCESS_COUNT "@gt 100" \
+        "id:1004,phase:1,block,msg:'Rate Limit Exceeded',logdata:'IP: %{REMOTE_ADDR}',severity:'WARNING'"
+      
+      # Block file upload attempts with dangerous extensions
+      SecRule FILES_NAMES "@rx (?i)\.(php|asp|jsp|cgi|pl)$" \
+        "id:1005,phase:2,block,msg:'Dangerous File Extension Detected',logdata:'Matched Data: %{TX.0}',severity:'CRITICAL'"
+      
+      # Block large file uploads
+      SecRule REQUEST_HEADERS:Content-Length "@gt 104857600" \
+        "id:1006,phase:1,block,msg:'File Upload Too Large',logdata:'Size: %{REQUEST_HEADERS.Content-Length}',severity:'WARNING'"
+
+# Node configuration
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}

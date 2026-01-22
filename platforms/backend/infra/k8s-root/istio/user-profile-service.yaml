@@ -1,0 +1,72 @@
+---
+# User Profile Service VirtualService
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: user-profile-service
+  namespace: nexliox
+spec:
+  hosts:
+    - user-profile-service
+    - user-profile-service.nexliox.svc.cluster.local
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/users
+      route:
+        - destination:
+            host: user-profile-service
+            port:
+              number: 3000
+      timeout: 30s
+      retries:
+        attempts: 3
+        perTryTimeout: 10s
+        retryOn: 5xx,reset,connect-failure
+---
+# User Profile Service DestinationRule
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: user-profile-service
+  namespace: nexliox
+spec:
+  host: user-profile-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        h2UpgradePolicy: UPGRADE
+        http1MaxPendingRequests: 100
+        http2MaxRequests: 1000
+    loadBalancer:
+      simple: LEAST_CONN
+    outlierDetection:
+      consecutiveErrors: 5
+      interval: 30s
+      baseEjectionTime: 30s
+---
+# User Profile Service AuthorizationPolicy
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: user-profile-authz
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: user-profile-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/nexliox/sa/api-gateway"
+              - "cluster.local/ns/nexliox/sa/social-feed-service"
+              - "cluster.local/ns/nexliox/sa/social-graph-service"
+              - "cluster.local/ns/nexliox/sa/user-notification-service"
+      to:
+        - operation:
+            methods: ["GET", "POST", "PUT"]
+            paths: ["/api/v1/users/*"]

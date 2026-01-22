@@ -1,0 +1,105 @@
+name: Chaos Engineering Tests
+
+on:
+  schedule:
+    # Run chaos tests weekly on Sundays at 2 AM UTC
+    - cron: '0 2 * * 0'
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: 'Chaos experiment to run (all/network/cpu/memory/disk/pod)'
+        required: false
+        default: 'all'
+
+jobs:
+  chaos-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    
+    # Only run on main branch
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Kubernetes CLI
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'latest'
+
+      - name: Configure Kubernetes Access
+        env:
+          KUBE_CONFIG_DATA: ${{ secrets.KUBE_CONFIG_DATA }}
+        run: |
+          mkdir -p ~/.kube
+          echo "$KUBE_CONFIG_DATA" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+
+      - name: Verify Kubernetes Connection
+        run: |
+          kubectl cluster-info
+          kubectl get nodes
+
+      - name: Run Chaos Experiments
+        env:
+          NAMESPACE: nexliox
+          EXPERIMENT: ${{ github.event.inputs.experiment || 'all' }}
+        run: |
+          cd nexliox-backend/infra/chaos-engineering
+          
+          # Make all scripts executable
+          chmod +x *.sh
+          
+          # Create experiments file based on input
+          if [ "$EXPERIMENT" = "all" ] || [ "$EXPERIMENT" = "network" ]; then
+            echo "network-latency.sh user-profile-service 1000 300" >> experiments.txt
+            echo "network-latency.sh social-feed-service 500 300" >> experiments.txt
+          fi
+          
+          if [ "$EXPERIMENT" = "all" ] || [ "$EXPERIMENT" = "cpu" ]; then
+            echo "cpu-stress.sh video-service 80 300" >> experiments.txt
+            echo "cpu-stress.sh payments-service 70 300" >> experiments.txt
+          fi
+          
+          if [ "$EXPERIMENT" = "all" ] || [ "$EXPERIMENT" = "memory" ]; then
+            echo "memory-stress.sh auth-service 80 300" >> experiments.txt
+            echo "memory-stress.sh recommendation-engine 70 300" >> experiments.txt
+          fi
+          
+          if [ "$EXPERIMENT" = "all" ] || [ "$EXPERIMENT" = "disk" ]; then
+            echo "disk-fill.sh search-discovery-service 80 300" >> experiments.txt
+          fi
+          
+          if [ "$EXPERIMENT" = "all" ] || [ "$EXPERIMENT" = "pod" ]; then
+            echo "pod-killer.sh chat-calls-service 300 600" >> experiments.txt
+          fi
+          
+          # Run chaos orchestrator
+          if [ -s experiments.txt ]; then
+            echo "Running chaos experiments:"
+            cat experiments.txt
+            ./chaos-orchestrator.sh $NAMESPACE experiments.txt
+          else
+            echo "No experiments to run for $EXPERIMENT"
+          fi
+
+      - name: Collect Chaos Test Results
+        if: always()
+        run: |
+          echo "Chaos engineering test completed"
+          echo "Results:"
+          echo "- Timestamp: $(date)"
+          echo "- Namespace: nexliox"
+          echo "- Experiment type: ${{ github.event.inputs.experiment || 'all' }}"
+          
+          # Check if any pods are in crash loop or error state
+          kubectl get pods -n nexliox | grep -E "(CrashLoopBackOff|Error|Failed)" || echo "No pods in error state"
+
+      - name: Cleanup Resources
+        if: always()
+        run: |
+          # Ensure any temporary resources are cleaned up
+          kubectl get pods -n nexliox | grep -E "chaos" | awk '{print $1}' | xargs -r kubectl delete pod -n nexliox || true
+          
+          # Remove any network disruptions
+          kubectl get pods -n nexliox -o jsonpath='{.items[*].metadata.name}' | xargs -r -I {} kubectl exec {} -n nexliox -- tc qdisc del dev eth0 root 2>/dev/null || true

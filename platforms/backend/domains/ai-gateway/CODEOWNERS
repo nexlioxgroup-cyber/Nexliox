@@ -1,0 +1,21 @@
+# Code owners for AI Gateway service
+
+# Default owners
+* @nexliox/ai-team
+
+# Specific paths
+src/application/ @nexliox/ai-team @nexliox/backend-architects
+src/domain/ @nexliox/ai-team @nexliox/backend-architects
+src/infrastructure/ @nexliox/backend-architects
+src/presentation/ @nexliox/ai-team
+src/bootstrap/ @nexliox/backend-architects
+
+# Configuration files
+api/ @nexliox/ai-team @nexliox/platform-team
+config/ @nexliox/platform-team
+deployments/ @nexliox/platform-team
+observability/ @nexliox/platform-team
+
+# Documentation
+README.md @nexliox/ai-team
+SECURITY.md @nexliox/security-team

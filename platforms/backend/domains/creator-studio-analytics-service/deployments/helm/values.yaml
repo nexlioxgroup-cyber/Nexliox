@@ -1,0 +1,120 @@
+# Default values for creator-studio-analytics-service
+replicaCount: 1
+
+image:
+  repository: nexliox/creator-studio-analytics-service
+  pullPolicy: IfNotPresent
+  tag: latest
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+service:
+  type: ClusterIP
+  port: 3000
+
+ingress:
+  enabled: false
+  annotations: {}
+    # kubernetes.io/ingress.class: nginx
+    # kubernetes.io/tls-acme: "true"
+  hosts:
+    - host: creator-studio-analytics-service.local
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls: []
+  #  - secretName: creator-studio-analytics-service-tls
+  #    hosts:
+  #      - creator-studio-analytics-service.local
+
+resources: {}
+  # limits:
+  #   cpu: 100m
+  #   memory: 128Mi
+  # requests:
+  #   cpu: 100m
+  #   memory: 128Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 100
+  targetCPUUtilizationPercentage: 80
+  # targetMemoryUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+env:
+  NEXLIOX_ENV: production
+  NEXLIOX_CREATOR_STUDIO_PORT: 3000
+  NEXLIOX_DB_HOST: postgresql
+  NEXLIOX_DB_PORT: 5432
+  NEXLIOX_DB_NAME: creator_studio_db
+  NEXLIOX_DB_USER: creator_studio_user
+  NEXLIOX_REDIS_URL: redis://redis:6379
+  NEXLIOX_KAFKA_BROKERS: kafka:9092
+  NEXLIOX_CLICKHOUSE_HOST: clickhouse
+  NEXLIOX_CLICKHOUSE_PORT: 8123
+  NEXLIOX_LOG_LEVEL: info
+  NEXLIOX_CORS_ORIGIN: "*"
+
+secrets:
+  # Secret references would go here
+  NEXLIOX_DB_PASSWORD_REF: "vault:secret/data/creator-studio#db_password"
+  NEXLIOX_JWT_SECRET_REF: "vault:secret/data/creator-studio#jwt_secret"
+
+# Database migration settings
+databaseMigration:
+  enabled: true
+  image:
+    repository: migrate/migrate
+    tag: latest
+    pullPolicy: IfNotPresent
+
+# Monitoring and observability
+monitoring:
+  enabled: true
+  serviceMonitor:
+    enabled: false
+    additionalLabels: {}
+    interval: 30s
+    scrapeTimeout: 10s
+
+# Liveness and readiness probes
+livenessProbe:
+  enabled: true
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  enabled: true
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3

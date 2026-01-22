@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: social-graph-waf
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/waf: "true"
+    nginx.ingress.kubernetes.io/waf-config: |
+      {
+        "rulesFile": "/etc/nginx/waf/rules.json",
+        "logLevel": "info",
+        "blockPage": "/block.html"
+      }
+spec:
+  rules:
+  - host: social-graph.nexliox.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: social-graph-service
+            port:
+              number: 3003

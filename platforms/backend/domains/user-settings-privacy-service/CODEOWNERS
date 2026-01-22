@@ -1,0 +1,8 @@
+# Code owners for User Settings & Privacy Service
+
+* @nexliox/engineering
+/src/ @nexliox/backend-team
+/docs/ @nexliox/documentation-team
+/tests/ @nexliox/qa-team
+/deployments/ @nexliox/devops-team
+/.github/workflows/ @nexliox/devops-team

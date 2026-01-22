@@ -1,0 +1,60 @@
+{
+  "rules": [
+    {
+      "id": "REQ-1",
+      "name": "Block SQL Injection Attempts",
+      "description": "Prevent SQL injection attacks in request parameters",
+      "active": true,
+      "conditions": [
+        {
+          "type": "regex",
+          "field": "request.query",
+          "pattern": "(?i)(union|select|insert|delete|drop|create|alter|exec|execute)"
+        }
+      ],
+      "action": "block"
+    },
+    {
+      "id": "REQ-2",
+      "name": "Block XSS Attempts",
+      "description": "Prevent cross-site scripting attacks",
+      "active": true,
+      "conditions": [
+        {
+          "type": "regex",
+          "field": "request.body",
+          "pattern": "(?i)(<script|javascript:|onload=|onerror=)"
+        }
+      ],
+      "action": "block"
+    },
+    {
+      "id": "REQ-3",
+      "name": "Rate Limit API Requests",
+      "description": "Limit requests to prevent abuse",
+      "active": true,
+      "conditions": [
+        {
+          "type": "rate_limit",
+          "limit": 100,
+          "window": 60
+        }
+      ],
+      "action": "throttle"
+    },
+    {
+      "id": "REQ-4",
+      "name": "Block Malicious User Agents",
+      "description": "Block known malicious user agents",
+      "active": true,
+      "conditions": [
+        {
+          "type": "regex",
+          "field": "request.headers.user-agent",
+          "pattern": "(?i)(sqlmap|nikto|nessus|burp)"
+        }
+      ],
+      "action": "block"
+    }
+  ]
+}

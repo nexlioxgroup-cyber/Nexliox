@@ -1,0 +1,158 @@
+name: AI Gateway Service CI
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'platforms/backend/domains/ai-gateway/**'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'platforms/backend/domains/ai-gateway/**'
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/ai-gateway
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+
+    strategy:
+      matrix:
+        node-version: [18.x]
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Use Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: |
+        cd platforms/backend/domains/ai-gateway
+        npm ci
+
+    - name: Lint
+      run: |
+        cd platforms/backend/domains/ai-gateway
+        npm run lint
+
+    - name: Security audit
+      run: |
+        cd platforms/backend/domains/ai-gateway
+        npm audit --audit-level=moderate
+
+    - name: SAST scanning
+      run: |
+        cd platforms/backend/domains/ai-gateway
+        npm install -g eslint
+        npx eslint . --ext .ts --quiet
+
+    - name: License compliance check
+      run: |
+        cd platforms/backend/domains/ai-gateway
+        npm install -g license-checker
+        npx license-checker --onlyAllow="MIT;ISC;BSD-2-Clause;BSD-3-Clause;Apache-2.0;Unlicense;CC0-1.0" --summary
+
+    - name: Build
+      run: |
+        cd platforms/backend/domains/ai-gateway
+        npm run build
+
+    - name: Test
+      run: |
+        cd platforms/backend/domains/ai-gateway
+        npm test
+
+    - name: Security scan
+      run: |
+        cd platforms/backend/domains/ai-gateway
+        npm install -g nancy
+        nancy sleuth
+
+    - name: Docker metadata
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=sha,prefix=
+          type=raw,value=latest,enable={{is_default_branch}}
+        
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Login to GitHub Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build and export to Docker
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        file: ./platforms/backend/domains/ai-gateway/Dockerfile
+        load: true
+        tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+        outputs: type=docker,dest=/tmp/ai-gateway-image.tar
+
+    - name: SBOM generation
+      uses: anchore/sbom-action@v0
+      with:
+        image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+        format: spdx-json
+        upload-artifact: true
+        upload-attestation: false
+
+    - name: Run Trivy vulnerability scanner in image mode
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'image'
+        image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+        severity: 'CRITICAL,HIGH'
+
+    - name: Upload Trivy scan results to GitHub Security tab
+      uses: github/codeql-action/upload-sarif@v2
+      if: always()
+      with:
+        sarif_file: 'trivy-results.sarif'
+        
+    - name: Upload SBOM
+      uses: actions/upload-artifact@v3
+      with:
+        name: sbom
+        path: sbom.spdx.json
+
+    - name: Install cosign
+      uses: sigstore/cosign-installer@v3
+
+    - name: Sign container image
+      run: |
+        cosign sign --yes ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+      env:
+        COSIGN_KEY: ${{ secrets.COSIGN_KEY }}
+        COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+
+    - name: Attest container image
+      run: |
+        cosign attest --predicate sbom.spdx.json --type spdxjson --yes ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+      env:
+        COSIGN_KEY: ${{ secrets.COSIGN_KEY }}
+        COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}

@@ -1,0 +1,275 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Package JSON",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The name of the package"
+    },
+    "version": {
+      "type": "string",
+      "description": "The version of the package"
+    },
+    "description": {
+      "type": "string",
+      "description": "A brief description of the package"
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "An array of keywords for the package"
+    },
+    "homepage": {
+      "type": "string",
+      "format": "uri",
+      "description": "The URL to the package's homepage"
+    },
+    "bugs": {
+      "type": ["object", "string"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        }
+      },
+      "description": "The URL to the package's issue tracker and/or email address"
+    },
+    "license": {
+      "type": "string",
+      "description": "The license of the package"
+    },
+    "author": {
+      "type": ["object", "string"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "description": "The author of the package"
+    },
+    "contributors": {
+      "type": "array",
+      "items": {
+        "type": ["object", "string"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "description": "An array of people who contributed to the package"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "An array of files that should be included in the package"
+    },
+    "main": {
+      "type": "string",
+      "description": "The entry point of the package"
+    },
+    "bin": {
+      "type": ["object", "string"],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Binary executable files that should be installed"
+    },
+    "man": {
+      "type": ["array", "string"],
+      "items": {
+        "type": "string"
+      },
+      "description": "Man pages for the package"
+    },
+    "directories": {
+      "type": "object",
+      "properties": {
+        "bin": {
+          "type": "string"
+        },
+        "doc": {
+          "type": "string"
+        },
+        "example": {
+          "type": "string"
+        },
+        "lib": {
+          "type": "string"
+        },
+        "man": {
+          "type": "string"
+        },
+        "test": {
+          "type": "string"
+        }
+      },
+      "description": "Directories relevant to the package"
+    },
+    "repository": {
+      "type": ["object", "string"],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "directory": {
+          "type": "string"
+        }
+      },
+      "description": "The repository where the source code can be found"
+    },
+    "scripts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Scripts that are run at various times in the lifecycle of the package"
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Configuration information for the package"
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Dependencies required for the package to run"
+    },
+    "devDependencies": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Dependencies required for development and testing"
+    },
+    "peerDependencies": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Dependencies that are required by the package but are expected to be provided by the consuming application"
+    },
+    "peerDependenciesMeta": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "optional": {
+            "type": "boolean"
+          }
+        }
+      },
+      "description": "Metadata for peer dependencies"
+    },
+    "bundleDependencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Dependencies that should be bundled with the package"
+    },
+    "bundledDependencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Alias for bundleDependencies"
+    },
+    "optionalDependencies": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Dependencies that can be skipped if installation fails"
+    },
+    "engines": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Versions of engines that the package runs on"
+    },
+    "engineStrict": {
+      "type": "boolean",
+      "description": "Flag to indicate if engine requirements are strict"
+    },
+    "os": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Operating systems that the package runs on"
+    },
+    "cpu": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "CPU architectures that the package runs on"
+    },
+    "preferGlobal": {
+      "type": "boolean",
+      "description": "Flag to indicate if the package should be installed globally"
+    },
+    "private": {
+      "type": "boolean",
+      "description": "Flag to indicate if the package should not be published"
+    },
+    "publishConfig": {
+      "type": "object",
+      "description": "Configuration for publishing the package"
+    },
+    "workspaces": {
+      "type": ["array", "object"],
+      "items": {
+        "type": "string"
+      },
+      "properties": {
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "nohoist": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Workspaces configuration for monorepos"
+    }
+  },
+  "additionalProperties": true
+}

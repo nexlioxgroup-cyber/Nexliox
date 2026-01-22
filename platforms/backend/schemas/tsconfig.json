@@ -1,0 +1,580 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "JSON schema for the TypeScript compiler's configuration file",
+  "type": "object",
+  "properties": {
+    "compilerOptions": {
+      "type": "object",
+      "properties": {
+        "allowJs": {
+          "description": "Allow JavaScript files to be compiled.",
+          "type": "boolean"
+        },
+        "allowSyntheticDefaultImports": {
+          "description": "Allow default imports from modules with no default export. This does not affect code emit, just typechecking.",
+          "type": "boolean"
+        },
+        "allowUmdGlobalAccess": {
+          "description": "Allow accessing UMD globals from modules.",
+          "type": "boolean"
+        },
+        "allowUnreachableCode": {
+          "description": "Do not report errors on unreachable code.",
+          "type": "boolean"
+        },
+        "allowUnusedLabels": {
+          "description": "Do not report errors on unused labels.",
+          "type": "boolean"
+        },
+        "alwaysStrict": {
+          "description": "Parse in strict mode and emit \"use strict\" for each source file.",
+          "type": "boolean"
+        },
+        "baseUrl": {
+          "description": "Base directory to resolve non-relative module names.",
+          "type": "string"
+        },
+        "charset": {
+          "description": "The character set of the input files.",
+          "type": "string"
+        },
+        "checkJs": {
+          "description": "Report errors in .js files.",
+          "type": "boolean"
+        },
+        "composite": {
+          "description": "Ensure that TypeScript can determine if a project has been built yet.",
+          "type": "boolean"
+        },
+        "declaration": {
+          "description": "Generates corresponding '.d.ts' file.",
+          "type": "boolean"
+        },
+        "declarationDir": {
+          "description": "Output directory for generated declaration files.",
+          "type": "string"
+        },
+        "declarationMap": {
+          "description": "Generates a sourcemap for each corresponding '.d.ts' file.",
+          "type": "boolean"
+        },
+        "diagnostics": {
+          "description": "Show diagnostic information.",
+          "type": "boolean"
+        },
+        "disableSizeLimit": {
+          "description": "Disable size limit for JavaScript project.",
+          "type": "boolean"
+        },
+        "downlevelIteration": {
+          "description": "Provide full support for iterables in 'for-of', spread, and destructuring when targeting 'ES5' or 'ES3'.",
+          "type": "boolean"
+        },
+        "emitBOM": {
+          "description": "Emit a UTF-8 Byte Order Mark (BOM) in the beginning of output files.",
+          "type": "boolean"
+        },
+        "emitDeclarationOnly": {
+          "description": "Only emit '.d.ts' declaration files.",
+          "type": "boolean"
+        },
+        "emitDecoratorMetadata": {
+          "description": "Enables experimental support for emitting type metadata for decorators.",
+          "type": "boolean"
+        },
+        "esModuleInterop": {
+          "description": "Emit '__importStar' and '__importDefault' helpers for runtime babel ecosystem compatibility and enable '--allowSyntheticDefaultImports' for typesystem compatibility.",
+          "type": "boolean"
+        },
+        "experimentalDecorators": {
+          "description": "Enables experimental support for ES7 decorators.",
+          "type": "boolean"
+        },
+        "forceConsistentCasingInFileNames": {
+          "description": "Disallow inconsistently-cased references to the same file.",
+          "type": "boolean"
+        },
+        "generateCpuProfile": {
+          "description": "Emit a v8 CPI profile during compilation.",
+          "type": "string"
+        },
+        "importHelpers": {
+          "description": "Import emit helpers from 'tslib'.",
+          "type": "boolean"
+        },
+        "incremental": {
+          "description": "Enable incremental compilation by reading/writing information from prior compilations to disk.",
+          "type": "boolean"
+        },
+        "inlineSourceMap": {
+          "description": "Emit a single file with source maps instead of having a separate file.",
+          "type": "boolean"
+        },
+        "inlineSources": {
+          "description": "Emit the source alongside the sourcemaps within a single file; requires '--inlineSourceMap' or '--sourceMap' to be set.",
+          "type": "boolean"
+        },
+        "isolatedModules": {
+          "description": "Transpile each file as a separate module (similar to 'ts.transpileModule').",
+          "type": "boolean"
+        },
+        "jsx": {
+          "description": "Specify JSX code generation: 'preserve', 'react-native', or 'react'.",
+          "enum": [
+            "preserve",
+            "react",
+            "react-native"
+          ]
+        },
+        "jsxFactory": {
+          "description": "Specify the JSX factory function to use when targeting 'react' JSX emit, e.g. 'React.createElement' or 'h'.",
+          "type": "string"
+        },
+        "keyofStringsOnly": {
+          "description": "Resolve 'keyof' to string valued property names only (no numbers or symbols).",
+          "type": "boolean"
+        },
+        "lib": {
+          "description": "Specify library files to be included in the compilation.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "anyOf": [
+              {
+                "enum": [
+                  "ES5",
+                  "ES6",
+                  "ES2015",
+                  "ES2015.Collection",
+                  "ES2015.Core",
+                  "ES2015.Generator",
+                  "ES2015.Iterable",
+                  "ES2015.Promise",
+                  "ES2015.Proxy",
+                  "ES2015.Reflect",
+                  "ES2015.Symbol.WellKnown",
+                  "ES2015.Symbol",
+                  "ES2016",
+                  "ES2016.Array.Include",
+                  "ES2017",
+                  "ES2017.Intl",
+                  "ES2017.Object",
+                  "ES2017.SharedMemory",
+                  "ES2017.String",
+                  "ES2017.TypedArrays",
+                  "ES2018",
+                  "ES2018.AsyncIterable",
+                  "ES2018.Intl",
+                  "ES2018.Promise",
+                  "ES2018.Regexp",
+                  "ES2019",
+                  "ES2019.Array",
+                  "ES2019.Object",
+                  "ES2019.String",
+                  "ES2019.Symbol",
+                  "ES2020",
+                  "ES2020.BigInt",
+                  "ES2020.Promise",
+                  "ES2020.String",
+                  "ES2020.Symbol.WellKnown",
+                  "ESNext",
+                  "ESNext.Array",
+                  "ESNext.AsyncIterable",
+                  "ESNext.BigInt",
+                  "ESNext.Intl",
+                  "ESNext.Symbol",
+                  "DOM",
+                  "DOM.Iterable",
+                  "ScriptHost",
+                  "WebWorker",
+                  "WebWorker.ImportScripts"
+                ]
+              }
+            ]
+          }
+        },
+        "locale": {
+          "description": "The locale to use to show error messages, e.g. \"en-us\".",
+          "type": "string",
+          "enum": [
+            "en",
+            "cs",
+            "de",
+            "es",
+            "fr",
+            "it",
+            "ja",
+            "ko",
+            "pl",
+            "pt-br",
+            "ru",
+            "tr",
+            "zh-cn",
+            "zh-tw"
+          ]
+        },
+        "mapRoot": {
+          "description": "Specify the location where debugger should locate map files instead of generated locations.",
+          "type": "string"
+        },
+        "maxNodeModuleJsDepth": {
+          "description": "The maximum dependency depth to search under node_modules and load JavaScript files.",
+          "type": "integer"
+        },
+        "module": {
+          "description": "Specify module code generation: 'none', 'commonjs', 'amd', 'system', 'umd', 'es2015', or 'ESNext'.",
+          "type": "string",
+          "anyOf": [
+            {
+              "enum": [
+                "CommonJS",
+                "AMD",
+                "System",
+                "UMD",
+                "ES6",
+                "ES2015",
+                "ESNext",
+                "None"
+              ]
+            },
+            {
+              "pattern": "^([Cc][Oo][Mm][Mm][Oo][Nn][Jj][Ss]|[Aa][Mm][Dd]|[Ss][Yy][Ss][Tt][Ee][Mm]|[Uu][Mm][Dd]|[Ee][Ss]([2][0][1][5]|[2][0][2][0]|[Nn][Ee][Xx][Tt])|[Nn][Oo][Nn][Ee])$"
+            }
+          ]
+        },
+        "moduleResolution": {
+          "description": "Specify module resolution strategy: 'node' (Node.js) or 'classic' (TypeScript pre-1.6).",
+          "type": "string",
+          "anyOf": [
+            {
+              "enum": [
+                "Classic",
+                "Node"
+              ]
+            },
+            {
+              "pattern": "^(([Nn]ode)|([Cc]lassic))$"
+            }
+          ]
+        },
+        "newLine": {
+          "description": "Specify the end of line sequence to be used when emitting files: 'CRLF' (dos) or 'LF' (unix).",
+          "type": "string",
+          "anyOf": [
+            {
+              "enum": [
+                "crlf",
+                "lf"
+              ]
+            },
+            {
+              "pattern": "^(([Cc][Rr][Ll][Ff])|([Ll][Ff]))$"
+            }
+          ]
+        },
+        "noEmit": {
+          "description": "Do not emit outputs.",
+          "type": "boolean"
+        },
+        "noEmitHelpers": {
+          "description": "Do not generate custom helper functions like '__extends' in compiled output.",
+          "type": "boolean"
+        },
+        "noEmitOnError": {
+          "description": "Do not emit outputs if any errors were reported.",
+          "type": "boolean"
+        },
+        "noErrorTruncation": {
+          "description": "Do not truncate error messages.",
+          "type": "boolean"
+        },
+        "noFallthroughCasesInSwitch": {
+          "description": "Report errors for fallthrough cases in switch statement.",
+          "type": "boolean"
+        },
+        "noImplicitAny": {
+          "description": "Raise error on expressions and declarations with an implied 'any' type.",
+          "type": "boolean"
+        },
+        "noImplicitReturns": {
+          "description": "Report error when not all code paths in function return a value.",
+          "type": "boolean"
+        },
+        "noImplicitThis": {
+          "description": "Raise error on 'this' expressions with an implied 'any' type.",
+          "type": "boolean"
+        },
+        "noImplicitUseStrict": {
+          "description": "Do not emit 'use strict' directives in module output.",
+          "type": "boolean"
+        },
+        "noLib": {
+          "description": "Do not include the default library file (lib.d.ts).",
+          "type": "boolean"
+        },
+        "noResolve": {
+          "description": "Do not add triple-slash references or module import targets to the list of compiled files.",
+          "type": "boolean"
+        },
+        "noStrictGenericChecks": {
+          "description": "Disable strict checking of generic signatures in function types.",
+          "type": "boolean"
+        },
+        "noUnusedLocals": {
+          "description": "Report errors on unused locals.",
+          "type": "boolean"
+        },
+        "noUnusedParameters": {
+          "description": "Report errors on unused parameters.",
+          "type": "boolean"
+        },
+        "outDir": {
+          "description": "Redirect output structure to the directory.",
+          "type": "string"
+        },
+        "outFile": {
+          "description": "Concatenate and emit output to single file.",
+          "type": "string"
+        },
+        "preserveConstEnums": {
+          "description": "Do not erase const enum declarations in generated code.",
+          "type": "boolean"
+        },
+        "preserveSymlinks": {
+          "description": "Do not resolve symlinks to their real path; treat a symlinked file like a real one.",
+          "type": "boolean"
+        },
+        "project": {
+          "description": "Compile the project given the path to its configuration file, or to a folder with a 'tsconfig.json'.",
+          "type": "string"
+        },
+        "reactNamespace": {
+          "description": "Specify the object invoked for createElement when targeting 'react' JSX emit.",
+          "type": "string"
+        },
+        "removeComments": {
+          "description": "Do not emit comments to output.",
+          "type": "boolean"
+        },
+        "resolveJsonModule": {
+          "description": "Enable importing .json files",
+          "type": "boolean"
+        },
+        "rootDir": {
+          "description": "Specify the root directory of input files. Use to control the output directory structure with '--outDir'.",
+          "type": "string"
+        },
+        "rootDirs": {
+          "description": "List of root folders whose combined content represents the structure of the project at runtime.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "skipLibCheck": {
+          "description": "Skip type checking of declaration files.",
+          "type": "boolean"
+        },
+        "sourceMap": {
+          "description": "Generates corresponding '.map' file.",
+          "type": "boolean"
+        },
+        "sourceRoot": {
+          "description": "Specify the location where debugger should locate TypeScript files instead of source locations.",
+          "type": "string"
+        },
+        "strict": {
+          "description": "Enable all strict type-checking options.",
+          "type": "boolean"
+        },
+        "strictBindCallApply": {
+          "description": "Enable stricter checking of the bind, call, and apply methods on functions.",
+          "type": "boolean"
+        },
+        "strictFunctionTypes": {
+          "description": "Disable bivariant parameter checking for function types.",
+          "type": "boolean"
+        },
+        "strictPropertyInitialization": {
+          "description": "Ensure non-undefined class properties are initialized in the constructor.",
+          "type": "boolean"
+        },
+        "stripInternal": {
+          "description": "Do not emit declarations for code that has an '@internal' annotation.",
+          "type": "boolean"
+        },
+        "suppressExcessPropertyErrors": {
+          "description": "Suppress excess property checks for object literals.",
+          "type": "boolean"
+        },
+        "suppressImplicitAnyIndexErrors": {
+          "description": "Suppress noImplicitAny errors for indexing objects lacking index signatures.",
+          "type": "boolean"
+        },
+        "target": {
+          "description": "Specify ECMAScript target version: 'ES3' (default), 'ES5', 'ES2015', 'ES2016', 'ES2017', 'ES2018', 'ES2019' or 'ESNEXT'.",
+          "type": "string",
+          "anyOf": [
+            {
+              "enum": [
+                "ES3",
+                "ES5",
+                "ES6",
+                "ES2015",
+                "ES2016",
+                "ES2017",
+                "ES2018",
+                "ES2019",
+                "ES2020",
+                "ESNext"
+              ]
+            },
+            {
+              "pattern": "^((([Ee][Ss]([356]|201[56789]|2020|[Nn][Ee][Xx][Tt]))|[Nn][Oo][Nn][Ee])$"
+            }
+          ]
+        },
+        "traceResolution": {
+          "description": "Report module resolution log messages.",
+          "type": "boolean"
+        },
+        "tsBuildInfoFile": {
+          "description": "Specify file to store incremental compilation information.",
+          "type": "string"
+        },
+        "types": {
+          "description": "Type declaration files to be included in compilation.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "typeRoots": {
+          "description": "List of folders to include type definitions from.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "compileOnSave": {
+      "description": "Enable Compile-on-Save for this project.",
+      "type": "boolean"
+    },
+    "exclude": {
+      "description": "Specifies a list of files to be excluded from compilation. The 'exclude' property only prevents files from being included in the program. It does not change the way the type checker processes a file. Specifically, it does not prevent type declarations in the excluded files from being imported into files that are included.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "extends": {
+      "description": "Path to base configuration file to inherit from.",
+      "type": "string"
+    },
+    "files": {
+      "description": "If no 'files' or 'include' property is present in a tsconfig.json, the compiler defaults to including all files in the containing directory and subdirectories except those specified by 'exclude'. When a 'files' property is specified, only those files and those specified by 'include' are included.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "include": {
+      "description": "Specifies a list of glob patterns that match files to be included in compilation. If no 'files' or 'include' property is present in a tsconfig.json, the compiler defaults to including all files in the containing directory and subdirectories except those specified by 'exclude'.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "references": {
+      "description": "Referenced projects. Requires TypeScript version 3.0 or later.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "typeAcquisition": {
+      "type": "object",
+      "properties": {
+        "enable": {
+          "type": "boolean"
+        },
+        "include": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "watchOptions": {
+      "type": "object",
+      "properties": {
+        "watchFile": {
+          "type": "string",
+          "enum": [
+            "fixedPollingInterval",
+            "priorityPollingInterval",
+            "dynamicPriorityPolling",
+            "useFsEvents",
+            "useFsEventsOnParentDirectory"
+          ]
+        },
+        "watchDirectory": {
+          "type": "string",
+          "enum": [
+            "fixedPollingInterval",
+            "dynamicPriorityPolling",
+            "useFsEvents"
+          ]
+        },
+        "fallbackPolling": {
+          "type": "string",
+          "enum": [
+            "fixedPollingInterval",
+            "priorityPollingInterval",
+            "dynamicPriorityPolling"
+          ]
+        },
+        "synchronousWatchDirectory": {
+          "type": "boolean"
+        },
+        "excludeDirectories": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "excludeFiles": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,397 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Social Feed Service Dashboard",
+    "tags": ["social", "feed", "nexliox"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "5s",
+    "rows": [
+      {
+        "title": "Overview",
+        "panels": [
+          {
+            "title": "Social Feed Requests",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(social_requests_total[5m])",
+                "legendFormat": "Requests/sec"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Requests/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "Social Feed Latency (p95)",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "social_request_duration_seconds{quantile=\"0.95\"}",
+                "legendFormat": "Latency (p95)"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Seconds"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Content Operations",
+        "panels": [
+          {
+            "title": "Post Operations",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(social_post_creation_total[5m])",
+                "legendFormat": "Created"
+              },
+              {
+                "expr": "rate(social_post_update_total[5m])",
+                "legendFormat": "Updated"
+              },
+              {
+                "expr": "rate(social_post_deletion_total[5m])",
+                "legendFormat": "Deleted"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Operations/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "Comment Operations",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(social_comment_creation_total[5m])",
+                "legendFormat": "Created"
+              },
+              {
+                "expr": "rate(social_comment_update_total[5m])",
+                "legendFormat": "Updated"
+              },
+              {
+                "expr": "rate(social_comment_deletion_total[5m])",
+                "legendFormat": "Deleted"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Operations/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Engagement Metrics",
+        "panels": [
+          {
+            "title": "Like Operations",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(social_like_creation_total[5m])",
+                "legendFormat": "Created"
+              },
+              {
+                "expr": "rate(social_like_deletion_total[5m])",
+                "legendFormat": "Removed"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Operations/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "Feed Generation Duration",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "social_feed_generation_duration_seconds{quantile=\"0.95\"}",
+                "legendFormat": "Duration (p95)"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Seconds"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Errors",
+        "panels": [
+          {
+            "title": "Post Creation Failures",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(social_post_creation_failure_total[5m])",
+                "legendFormat": "Failures"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Failures/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "Comment Creation Failures",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(social_comment_creation_failure_total[5m])",
+                "legendFormat": "Failures"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Failures/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Service Health",
+        "panels": [
+          {
+            "title": "Service Uptime",
+            "type": "stat",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "up{job=\"social-feed-service\"}",
+                "legendFormat": "Uptime"
+              }
+            ],
+            "options": {
+              "reduceOptions": {
+                "calcs": ["last"]
+              }
+            }
+          },
+          {
+            "title": "API Success Rate",
+            "type": "stat",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "sum(rate(feed_requests_total[5m])) / (sum(rate(feed_requests_total[5m])) + sum(rate(feed_request_failures_total[5m])))",
+                "legendFormat": "Success Rate"
+              }
+            ],
+            "options": {
+              "reduceOptions": {
+                "calcs": ["last"]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "title": "Performance Metrics",
+        "panels": [
+          {
+            "title": "Feed Retrieval Latency",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "feed_retrieval_duration_seconds{quantile=\"0.5\"}",
+                "legendFormat": "p50"
+              },
+              {
+                "expr": "feed_retrieval_duration_seconds{quantile=\"0.95\"}",
+                "legendFormat": "p95"
+              },
+              {
+                "expr": "feed_retrieval_duration_seconds{quantile=\"0.99\"}",
+                "legendFormat": "p99"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Seconds"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "Post Creation Latency",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "post_creation_duration_seconds{quantile=\"0.5\"}",
+                "legendFormat": "p50"
+              },
+              {
+                "expr": "post_creation_duration_seconds{quantile=\"0.95\"}",
+                "legendFormat": "p95"
+              },
+              {
+                "expr": "post_creation_duration_seconds{quantile=\"0.99\"}",
+                "legendFormat": "p99"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Seconds"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Data Consistency",
+        "panels": [
+          {
+            "title": "Feed Hydration Accuracy",
+            "type": "stat",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "feed_hydration_accuracy_rate",
+                "legendFormat": "Accuracy"
+              }
+            ],
+            "options": {
+              "reduceOptions": {
+                "calcs": ["last"]
+              }
+            }
+          },
+          {
+            "title": "Timeline Consistency",
+            "type": "stat",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "timeline_consistency_rate",
+                "legendFormat": "Consistency"
+              }
+            ],
+            "options": {
+              "reduceOptions": {
+                "calcs": ["last"]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "title": "Moderation Metrics",
+        "panels": [
+          {
+            "title": "Moderation Queue Size",
+            "type": "stat",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "moderation_queue_size",
+                "legendFormat": "Queue Size"
+              }
+            ],
+            "options": {
+              "reduceOptions": {
+                "calcs": ["last"]
+              }
+            }
+          },
+          {
+            "title": "Moderation Decision Latency",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "moderation_decision_duration_seconds{quantile=\"0.5\"}",
+                "legendFormat": "p50"
+              },
+              {
+                "expr": "moderation_decision_duration_seconds{quantile=\"0.95\"}",
+                "legendFormat": "p95"
+              },
+              {
+                "expr": "moderation_decision_duration_seconds{quantile=\"0.99\"}",
+                "legendFormat": "p99"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Seconds"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,204 @@
+name: CI/CD Pipeline - Web Frontend
+
+on:
+  push:
+    branches: [main, develop, staging]
+    paths:
+      - 'platforms/frontend/apps/web/**'
+      - '.github/workflows/web.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'platforms/frontend/apps/web/**'
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: platforms/frontend/apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          cd platforms/frontend/apps/web
+          npm ci
+
+      - name: Lint
+        run: |
+          cd platforms/frontend/apps/web
+          npm run lint
+
+      - name: Type check
+        run: |
+          cd platforms/frontend/apps/web
+          npx tsc --noEmit
+
+      - name: Build
+        env:
+          NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+          NEXT_PUBLIC_ENV: test
+        run: |
+          cd platforms/frontend/apps/web
+          npm run build
+
+      - name: Run tests
+        run: |
+          cd platforms/frontend/apps/web
+          npm run test -- --coverage --passWithNoTests
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./platforms/frontend/apps/web/coverage/lcov.info
+          flags: web
+
+  security-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run npm audit
+        run: |
+          cd platforms/frontend/apps/web
+          npm audit --audit-level=moderate
+
+      - name: Dependency vulnerability scan
+        run: |
+          cd platforms/frontend/apps/web
+          npm install -g snyk
+          snyk auth ${{ secrets.SNYK_TOKEN }}
+          snyk test --severity-threshold=high || true
+
+  build-and-push:
+    needs: [lint-and-test, security-scan]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/staging')
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v4
+        with:
+          images: |
+            ${{ secrets.DOCKER_USERNAME }}/nexliox-web
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v4
+        with:
+          context: .
+          file: ./Dockerfile.web
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            NEXT_PUBLIC_API_BASE_URL=${{ secrets[format('NEXT_PUBLIC_API_BASE_URL_{0}', github.ref_name)] || 'http://localhost:8000' }}
+          cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/nexliox-web:buildcache
+          cache-to: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/nexliox-web:buildcache,mode=max
+
+  deploy-staging:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Staging
+        env:
+          STAGING_DEPLOY_KEY: ${{ secrets.STAGING_DEPLOY_KEY }}
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$STAGING_DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H $STAGING_HOST >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key $STAGING_USER@$STAGING_HOST 'cd /app && docker-compose pull nexliox-web && docker-compose -f docker-compose.yml -f docker-compose.staging.yml up -d nexliox-web'
+
+  deploy-production:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Production
+        id: deploy
+        env:
+          PROD_DEPLOY_KEY: ${{ secrets.PROD_DEPLOY_KEY }}
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_USER: ${{ secrets.PROD_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$PROD_DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts
+          
+          # Store current version for potential rollback
+          ssh -i ~/.ssh/deploy_key $PROD_USER@$PROD_HOST 'cd /app && echo "$(date): $(git rev-parse HEAD)" >> /app/web_deployment_history.log'
+          
+          # Deploy new version
+          ssh -i ~/.ssh/deploy_key $PROD_USER@$PROD_HOST 'cd /app && docker-compose pull nexliox-web && docker-compose -f docker-compose.yml -f docker-compose.production.yml up -d nexliox-web'
+
+      - name: Health check
+        id: health_check
+        env:
+          PROD_WEB_URL: ${{ secrets.PROD_WEB_URL }}
+        run: |
+          for i in {1..30}; do
+            if curl -f $PROD_WEB_URL; then
+              echo "Health check passed"
+              echo "::set-output name=status::success"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Health check failed"
+          echo "::set-output name=status::failure"
+          exit 1
+
+      - name: Rollback on failure
+        if: steps.health_check.outputs.status == 'failure'
+        env:
+          PROD_DEPLOY_KEY: ${{ secrets.PROD_DEPLOY_KEY }}
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_USER: ${{ secrets.PROD_USER }}
+        run: |
+          echo "Web frontend deployment failed, initiating rollback..."
+          
+          # Rollback to previous version
+          ssh -i ~/.ssh/deploy_key $PROD_USER@$PROD_HOST 'cd /app && docker-compose -f docker-compose.yml -f docker-compose.production.yml down nexliox-web && docker-compose -f docker-compose.yml -f docker-compose.production.yml up -d nexliox-web'
+          
+          # Notify about rollback
+          echo "Rollback completed. Please investigate the deployment failure."
+          exit 1

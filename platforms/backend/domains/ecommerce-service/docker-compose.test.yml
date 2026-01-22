@@ -1,0 +1,22 @@
+version: '3.8'
+services:
+  postgresql:
+    image: postgres:13
+    environment:
+      - POSTGRES_DB=ecommerce_test
+      - POSTGRES_USER=test_user
+      - POSTGRES_PASSWORD=test_password
+    ports:
+      - "5432:5432"
+    networks:
+      - ecommerce-test
+
+  redis:
+    image: redis:6
+    ports:
+      - "6379:6379"
+    networks:
+      - ecommerce-test
+
+networks:
+  ecommerce-test:

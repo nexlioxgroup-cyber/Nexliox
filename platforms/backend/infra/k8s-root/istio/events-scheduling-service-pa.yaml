@@ -1,0 +1,11 @@
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: events-scheduling-service
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: events-scheduling-service
+  mtls:
+    mode: STRICT

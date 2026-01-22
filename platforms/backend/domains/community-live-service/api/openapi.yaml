@@ -1,0 +1,1754 @@
+openapi: 3.1.0
+info:
+  title: Community & Live Service API
+  description: API for managing communities and live streaming functionality
+  version: 1.0.0
+  contact:
+    name: Nexliox Team
+    email: tech@nexliox.com
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+  - url: https://api.nexliox.com
+    description: Production server
+
+paths:
+  /communities:
+    post:
+      summary: Create a new community
+      description: Create a new community with the specified details
+      operationId: createCommunity
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommunityRequest'
+            examples:
+              public_community:
+                summary: Create a public community
+                value:
+                  name: "Tech Enthusiasts"
+                  description: "A community for technology enthusiasts to discuss the latest trends"
+                  type: "public"
+              premium_community:
+                summary: Create a premium community
+                value:
+                  name: "Exclusive Tech Group"
+                  description: "A premium community for exclusive tech discussions"
+                  type: "premium"
+                  joinFee: 10.00
+                  currency: "USD"
+      responses:
+        '201':
+          description: Community created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Community'
+              examples:
+                public_community:
+                  summary: Public community response
+                  value:
+                    id: "123e4567-e89b-12d3-a456-426614174000"
+                    name: "Tech Enthusiasts"
+                    description: "A community for technology enthusiasts to discuss the latest trends"
+                    type: "public"
+                    joinFee: 0
+                    currency: "USD"
+                    status: "active"
+                    ownerId: "987e6543-e21b-43d1-a789-123456789000"
+                    createdAt: "2023-01-01T12:00:00Z"
+                    updatedAt: "2023-01-01T12:00:00Z"
+                premium_community:
+                  summary: Premium community response
+                  value:
+                    id: "abcd1234-e56f-7890-abcd-123456789000"
+                    name: "Exclusive Tech Group"
+                    description: "A premium community for exclusive tech discussions"
+                    type: "premium"
+                    joinFee: 10.00
+                    currency: "USD"
+                    status: "active"
+                    ownerId: "987e6543-e21b-43d1-a789-123456789000"
+                    createdAt: "2023-01-01T12:00:00Z"
+                    updatedAt: "2023-01-01T12:00:00Z"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "Community name is required"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to create community"
+
+    get:
+      summary: Search communities
+      description: Search for communities by name
+      operationId: searchCommunities
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: query
+          in: query
+          description: Search query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Number of results to return
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: offset
+          in: query
+          description: Number of results to skip
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Communities retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Community'
+              examples:
+                search_results:
+                  summary: Search results
+                  value:
+                    - id: "123e4567-e89b-12d3-a456-426614174000"
+                      name: "Tech Enthusiasts"
+                      description: "A community for technology enthusiasts to discuss the latest trends"
+                      type: "public"
+                      joinFee: 0
+                      currency: "USD"
+                      status: "active"
+                      ownerId: "987e6543-e21b-43d1-a789-123456789000"
+                      createdAt: "2023-01-01T12:00:00Z"
+                      updatedAt: "2023-01-01T12:00:00Z"
+                    - id: "abcd1234-e56f-7890-abcd-123456789000"
+                      name: "Exclusive Tech Group"
+                      description: "A premium community for exclusive tech discussions"
+                      type: "premium"
+                      joinFee: 10.00
+                      currency: "USD"
+                      status: "active"
+                      ownerId: "987e6543-e21b-43d1-a789-123456789000"
+                      createdAt: "2023-01-01T12:00:00Z"
+                      updatedAt: "2023-01-01T12:00:00Z"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "Limit must be between 1 and 100"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to search communities"
+
+  /communities/{id}:
+    get:
+      summary: Get community by ID
+      description: Retrieve a community by its ID
+      operationId: getCommunity
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Community ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Community retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Community'
+              examples:
+                community:
+                  summary: Community details
+                  value:
+                    id: "123e4567-e89b-12d3-a456-426614174000"
+                    name: "Tech Enthusiasts"
+                    description: "A community for technology enthusiasts to discuss the latest trends"
+                    type: "public"
+                    joinFee: 0
+                    currency: "USD"
+                    status: "active"
+                    ownerId: "987e6543-e21b-43d1-a789-123456789000"
+                    createdAt: "2023-01-01T12:00:00Z"
+                    updatedAt: "2023-01-01T12:00:00Z"
+        '404':
+          description: Community not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Community not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Community with id 123e4567-e89b-12d3-a456-426614174000 not found"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to retrieve community"
+    patch:
+      summary: Update community
+      description: Update a community's details
+      operationId: updateCommunity
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Community ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCommunityRequest'
+            examples:
+              update_community:
+                summary: Update community details
+                value:
+                  name: "Updated Tech Enthusiasts"
+                  description: "An updated community for technology enthusiasts"
+      responses:
+        '200':
+          description: Community updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Community'
+              examples:
+                updated_community:
+                  summary: Updated community
+                  value:
+                    id: "123e4567-e89b-12d3-a456-426614174000"
+                    name: "Updated Tech Enthusiasts"
+                    description: "An updated community for technology enthusiasts"
+                    type: "public"
+                    joinFee: 0
+                    currency: "USD"
+                    status: "active"
+                    ownerId: "987e6543-e21b-43d1-a789-123456789000"
+                    createdAt: "2023-01-01T12:00:00Z"
+                    updatedAt: "2023-01-02T12:00:00Z"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "Community name cannot be empty"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                forbidden:
+                  summary: Forbidden access
+                  value:
+                    code: "FORBIDDEN"
+                    message: "Only community owners can perform this action"
+        '404':
+          description: Community not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Community not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Community with id 123e4567-e89b-12d3-a456-426614174000 not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to update community"
+    delete:
+      summary: Delete community
+      description: Delete a community (soft delete)
+      operationId: deleteCommunity
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Community ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Community deleted successfully
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                forbidden:
+                  summary: Forbidden access
+                  value:
+                    code: "FORBIDDEN"
+                    message: "Only community owners can perform this action"
+        '404':
+          description: Community not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Community not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Community with id 123e4567-e89b-12d3-a456-426614174000 not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to delete community"
+
+  /communities/{id}/join:
+    post:
+      summary: Join community
+      description: Join a community as a member
+      operationId: joinCommunity
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Community ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Joined community successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityMember'
+              examples:
+                member:
+                  summary: Community member
+                  value:
+                    id: "111e2222-f333-4444-5555-666666666000"
+                    communityId: "123e4567-e89b-12d3-a456-426614174000"
+                    userId: "987e6543-e21b-43d1-a789-123456789000"
+                    role: "member"
+                    joinedAt: "2023-01-02T12:00:00Z"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "Must purchase membership for premium communities"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '404':
+          description: Community not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Community not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Community with id 123e4567-e89b-12d3-a456-426614174000 not found"
+        '409':
+          description: Conflict - Already a member
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                conflict:
+                  summary: Already a member
+                  value:
+                    code: "CONFLICT"
+                    message: "User is already a member of this community"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to join community"
+
+  /communities/{id}/leave:
+    post:
+      summary: Leave community
+      description: Leave a community
+      operationId: leaveCommunity
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Community ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Left community successfully
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "User is not a member of this community"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '404':
+          description: Community not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Community not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Community with id 123e4567-e89b-12d3-a456-426614174000 not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to leave community"
+
+  /communities/{id}/members:
+    get:
+      summary: Get community members
+      description: Retrieve members of a community
+      operationId: getCommunityMembers
+      parameters:
+        - name: id
+          in: path
+          description: Community ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          description: Number of results to return
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: offset
+          in: query
+          description: Number of results to skip
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Community members retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommunityMember'
+              examples:
+                members:
+                  summary: Community members
+                  value:
+                    - id: "111e2222-f333-4444-5555-666666666000"
+                      communityId: "123e4567-e89b-12d3-a456-426614174000"
+                      userId: "987e6543-e21b-43d1-a789-123456789000"
+                      role: "member"
+                      joinedAt: "2023-01-02T12:00:00Z"
+                    - id: "222e3333-g444-5555-6666-777777777000"
+                      communityId: "123e4567-e89b-12d3-a456-426614174000"
+                      userId: "876e5432-d123-43c1-b876-543210987000"
+                      role: "moderator"
+                      joinedAt: "2023-01-03T12:00:00Z"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "Limit must be between 1 and 100"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '404':
+          description: Community not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Community not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Community with id 123e4567-e89b-12d3-a456-426614174000 not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to retrieve community members"
+
+  /communities/{id}/convert-to-premium:
+    post:
+      summary: Convert community to premium
+      description: Convert a community to premium type
+      operationId: convertToPremium
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Community ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                joinFee:
+                  type: number
+                  format: decimal
+                  example: 10.00
+                currency:
+                  type: string
+                  example: "USD"
+              required:
+                - joinFee
+                - currency
+            examples:
+              convert_premium:
+                summary: Convert to premium
+                value:
+                  joinFee: 10.00
+                  currency: "USD"
+      responses:
+        '200':
+          description: Community converted to premium successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Community'
+              examples:
+                premium_community:
+                  summary: Premium community
+                  value:
+                    id: "123e4567-e89b-12d3-a456-426614174000"
+                    name: "Tech Enthusiasts"
+                    description: "A community for technology enthusiasts to discuss the latest trends"
+                    type: "premium"
+                    joinFee: 10.00
+                    currency: "USD"
+                    status: "active"
+                    ownerId: "987e6543-e21b-43d1-a789-123456789000"
+                    createdAt: "2023-01-01T12:00:00Z"
+                    updatedAt: "2023-01-02T12:00:00Z"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "Premium communities must have a positive join fee"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                forbidden:
+                  summary: Forbidden access
+                  value:
+                    code: "FORBIDDEN"
+                    message: "Only KYC2 verified users can convert communities to premium"
+        '404':
+          description: Community not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Community not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Community with id 123e4567-e89b-12d3-a456-426614174000 not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to convert community to premium"
+
+  /communities/{id}/purchase-membership:
+    post:
+      summary: Purchase premium community membership
+      description: Purchase membership for a premium community
+      operationId: purchaseMembership
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Community ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Membership purchased successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityTransaction'
+              examples:
+                transaction:
+                  summary: Community transaction
+                  value:
+                    id: "333e4444-h555-6666-7777-888888888000"
+                    communityId: "123e4567-e89b-12d3-a456-426614174000"
+                    userId: "987e6543-e21b-43d1-a789-123456789000"
+                    amount: 10.00
+                    platformCut: 4.00
+                    status: "completed"
+                    createdAt: "2023-01-02T12:00:00Z"
+                    updatedAt: "2023-01-02T12:00:00Z"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "Can only purchase membership for premium communities"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '404':
+          description: Community not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Community not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Community with id 123e4567-e89b-12d3-a456-426614174000 not found"
+        '409':
+          description: Conflict - Already a member
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                conflict:
+                  summary: Already a member
+                  value:
+                    code: "CONFLICT"
+                    message: "User is already a member of this community"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to purchase membership"
+
+  /communities/{id}/live/start:
+    post:
+      summary: Start live session
+      description: Start a live streaming session for a community
+      operationId: startLiveSession
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Community ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Live session started successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveSession'
+              examples:
+                live_session:
+                  summary: Live session
+                  value:
+                    id: "444e5555-i666-7777-8888-999999999000"
+                    communityId: "123e4567-e89b-12d3-a456-426614174000"
+                    state: "started"
+                    startedAt: "2023-01-02T12:00:00Z"
+                    createdAt: "2023-01-02T12:00:00Z"
+                    updatedAt: "2023-01-02T12:00:00Z"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "User must be authenticated to start a live session"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                forbidden:
+                  summary: Forbidden access
+                  value:
+                    code: "FORBIDDEN"
+                    message: "You must be a member of this community to perform this action"
+        '404':
+          description: Community not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Community not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Community with id 123e4567-e89b-12d3-a456-426614174000 not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to start live session"
+
+  /communities/{id}/live/end:
+    post:
+      summary: End live session
+      description: End a live streaming session
+      operationId: endLiveSession
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Live session ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Live session ended successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveSession'
+              examples:
+                ended_session:
+                  summary: Ended live session
+                  value:
+                    id: "444e5555-i666-7777-8888-999999999000"
+                    communityId: "123e4567-e89b-12d3-a456-426614174000"
+                    state: "ended"
+                    startedAt: "2023-01-02T12:00:00Z"
+                    endedAt: "2023-01-02T13:00:00Z"
+                    durationSeconds: 3600
+                    createdAt: "2023-01-02T12:00:00Z"
+                    updatedAt: "2023-01-02T13:00:00Z"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "User must be authenticated to end a live session"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '404':
+          description: Live session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Live session not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Live session with id 444e5555-i666-7777-8888-999999999000 not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to end live session"
+
+  /communities/{id}/live/chat:
+    post:
+      summary: Send chat message
+      description: Send a chat message during a live session
+      operationId: sendChatMessage
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Live session ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendChatMessageRequest'
+            examples:
+              chat_message:
+                summary: Chat message
+                value:
+                  message: "Hello everyone!"
+      responses:
+        '201':
+          description: Chat message sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveChat'
+              examples:
+                chat_message:
+                  summary: Chat message
+                  value:
+                    id: "555e6666-j777-8888-9999-000000000000"
+                    sessionId: "444e5555-i666-7777-8888-999999999000"
+                    userId: "987e6543-e21b-43d1-a789-123456789000"
+                    message: "Hello everyone!"
+                    timestamp: "2023-01-02T12:05:00Z"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "Message cannot be empty"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '404':
+          description: Live session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Live session not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Live session with id 444e5555-i666-7777-8888-999999999000 not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to send chat message"
+    get:
+      summary: Get chat messages
+      description: Retrieve chat messages for a live session
+      operationId: getChatMessages
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Live session ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          description: Number of results to return
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: offset
+          in: query
+          description: Number of results to skip
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Chat messages retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LiveChat'
+              examples:
+                chat_messages:
+                  summary: Chat messages
+                  value:
+                    - id: "555e6666-j777-8888-9999-000000000000"
+                      sessionId: "444e5555-i666-7777-8888-999999999000"
+                      userId: "987e6543-e21b-43d1-a789-123456789000"
+                      message: "Hello everyone!"
+                      timestamp: "2023-01-02T12:05:00Z"
+                    - id: "666e7777-k888-9999-0000-111111111000"
+                      sessionId: "444e5555-i666-7777-8888-999999999000"
+                      userId: "876e5432-d123-43c1-b876-543210987000"
+                      message: "Great stream!"
+                      timestamp: "2023-01-02T12:10:00Z"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "Limit must be between 1 and 100"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '404':
+          description: Live session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Live session not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Live session with id 444e5555-i666-7777-8888-999999999000 not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to retrieve chat messages"
+
+  /communities/{id}/live/replay:
+    get:
+      summary: Get live session replay
+      description: Retrieve a replay of a live session
+      operationId: getLiveSessionReplay
+      parameters:
+        - name: id
+          in: path
+          description: Live session ID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Live session replay retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveSessionReplay'
+              examples:
+                replay:
+                  summary: Live session replay
+                  value:
+                    id: "444e5555-i666-7777-8888-999999999000"
+                    communityId: "123e4567-e89b-12d3-a456-426614174000"
+                    recordingRef: "s3://recordings/session-123.mp4"
+                    durationSeconds: 3600
+                    startedAt: "2023-01-02T12:00:00Z"
+                    endedAt: "2023-01-02T13:00:00Z"
+                    chatMessages:
+                      - id: "555e6666-j777-8888-9999-000000000000"
+                        sessionId: "444e5555-i666-7777-8888-999999999000"
+                        userId: "987e6543-e21b-43d1-a789-123456789000"
+                        message: "Hello everyone!"
+                        timestamp: "2023-01-02T12:05:00Z"
+                    createdAt: "2023-01-02T12:00:00Z"
+                    updatedAt: "2023-01-02T13:00:00Z"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid_request:
+                  summary: Invalid request
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "Invalid duration for live session"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unauthorized:
+                  summary: Unauthorized access
+                  value:
+                    code: "UNAUTHORIZED"
+                    message: "Authorization header is required"
+        '404':
+          description: Live session not found or no recording available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  summary: Live session not found
+                  value:
+                    code: "NOT_FOUND"
+                    message: "Live session with id 444e5555-i666-7777-8888-999999999000 not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal_error:
+                  summary: Internal server error
+                  value:
+                    code: "INTERNAL_ERROR"
+                    message: "Failed to retrieve live session replay"
+
+components:
+  schemas:
+    Community:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        name:
+          type: string
+          example: "Tech Enthusiasts"
+        description:
+          type: string
+          example: "A community for technology enthusiasts to discuss the latest trends"
+        type:
+          type: string
+          enum: [public, private, premium]
+          example: "public"
+        joinFee:
+          type: number
+          format: decimal
+          example: 0
+        currency:
+          type: string
+          example: "USD"
+        status:
+          type: string
+          enum: [active, inactive, archived]
+          example: "active"
+        ownerId:
+          type: string
+          format: uuid
+          example: "987e6543-e21b-43d1-a789-123456789000"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T12:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T12:00:00Z"
+        deletedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: null
+      required:
+        - id
+        - name
+        - type
+        - joinFee
+        - currency
+        - status
+        - ownerId
+        - createdAt
+        - updatedAt
+
+    CommunityMember:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "111e2222-f333-4444-5555-666666666000"
+        communityId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        userId:
+          type: string
+          format: uuid
+          example: "987e6543-e21b-43d1-a789-123456789000"
+        role:
+          type: string
+          enum: [member, moderator, admin]
+          example: "member"
+        joinedAt:
+          type: string
+          format: date-time
+          example: "2023-01-02T12:00:00Z"
+        leftAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: null
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: null
+      required:
+        - id
+        - communityId
+        - userId
+        - role
+        - joinedAt
+
+    CommunityTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "333e4444-h555-6666-7777-888888888000"
+        communityId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        userId:
+          type: string
+          format: uuid
+          example: "987e6543-e21b-43d1-a789-123456789000"
+        amount:
+          type: number
+          format: decimal
+          example: 10.00
+        platformCut:
+          type: number
+          format: decimal
+          example: 4.00
+        status:
+          type: string
+          enum: [pending, completed, failed, refunded]
+          example: "completed"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-02T12:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-02T12:00:00Z"
+      required:
+        - id
+        - communityId
+        - userId
+        - amount
+        - platformCut
+        - status
+        - createdAt
+        - updatedAt
+
+    LiveSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "444e5555-i666-7777-8888-999999999000"
+        communityId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        state:
+          type: string
+          enum: [scheduled, started, ended, archived]
+          example: "started"
+        recordingRef:
+          type: string
+          nullable: true
+          example: "s3://recordings/session-123.mp4"
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2023-01-02T12:00:00Z"
+        endedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2023-01-02T13:00:00Z"
+        durationSeconds:
+          type: integer
+          nullable: true
+          example: 3600
+        autoRefunded:
+          type: boolean
+          nullable: true
+          example: false
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-02T12:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-02T12:00:00Z"
+      required:
+        - id
+        - communityId
+        - state
+        - createdAt
+        - updatedAt
+
+    LiveSessionReplay:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "444e5555-i666-7777-8888-999999999000"
+        communityId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        recordingRef:
+          type: string
+          example: "s3://recordings/session-123.mp4"
+        durationSeconds:
+          type: integer
+          example: 3600
+        startedAt:
+          type: string
+          format: date-time
+          example: "2023-01-02T12:00:00Z"
+        endedAt:
+          type: string
+          format: date-time
+          example: "2023-01-02T13:00:00Z"
+        chatMessages:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiveChat'
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-02T12:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-02T13:00:00Z"
+      required:
+        - id
+        - communityId
+        - recordingRef
+        - durationSeconds
+        - startedAt
+        - endedAt
+        - chatMessages
+        - createdAt
+        - updatedAt
+
+    LiveChat:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "555e6666-j777-8888-9999-000000000000"
+        sessionId:
+          type: string
+          format: uuid
+          example: "444e5555-i666-7777-8888-999999999000"
+        userId:
+          type: string
+          format: uuid
+          example: "987e6543-e21b-43d1-a789-123456789000"
+        message:
+          type: string
+          example: "Hello everyone!"
+        moderationFlag:
+          type: boolean
+          default: false
+          example: false
+        timestamp:
+          type: string
+          format: date-time
+          example: "2023-01-02T12:05:00Z"
+      required:
+        - id
+        - sessionId
+        - userId
+        - message
+        - timestamp
+
+    CreateCommunityRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: "Tech Enthusiasts"
+        description:
+          type: string
+          maxLength: 1000
+          example: "A community for technology enthusiasts to discuss the latest trends"
+        type:
+          type: string
+          enum: [public, private, premium]
+          example: "public"
+        joinFee:
+          type: number
+          format: decimal
+          minimum: 0
+          example: 0
+        currency:
+          type: string
+          example: "USD"
+      required:
+        - name
+        - type
+
+    UpdateCommunityRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: "Updated Tech Enthusiasts"
+        description:
+          type: string
+          maxLength: 1000
+          example: "An updated community for technology enthusiasts"
+        joinFee:
+          type: number
+          format: decimal
+          minimum: 0
+          example: 0
+        currency:
+          type: string
+          example: "USD"
+        status:
+          type: string
+          enum: [active, inactive, archived]
+          example: "active"
+
+    SendChatMessageRequest:
+      type: object
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          example: "Hello everyone!"
+      required:
+        - message
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          example: "INVALID_REQUEST"
+        message:
+          type: string
+          example: "The request is invalid"
+        details:
+          type: object
+          additionalProperties: true
+          example: { "field": "name", "reason": "Name is required" }
+      required:
+        - code
+        - message
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

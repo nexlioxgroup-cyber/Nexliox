@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: social-feed-service
+  labels:
+    app: social-feed-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: social-feed-service
+  template:
+    metadata:
+      labels:
+        app: social-feed-service
+    spec:
+      containers:
+      - name: social-feed-service
+        image: social-feed-service:latest
+        ports:
+        - containerPort: 3000
+        envFrom:
+        - configMapRef:
+            name: social-feed-service-config
+        - secretRef:
+            name: social-feed-service-secrets
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"

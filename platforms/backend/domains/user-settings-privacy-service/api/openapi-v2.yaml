@@ -1,0 +1,835 @@
+openapi: 3.1.0
+info:
+  title: User Settings & Privacy Service API
+  description: |
+    Comprehensive API for managing user settings, privacy controls, and data subject requests.
+    Implements full GDPR/CCPA compliance with MFA-protected destructive operations.
+  version: 2.0.0
+  contact:
+    name: Nexliox Engineering Team
+    email: engineering@nexliox.com
+  x-api-id: user-settings-privacy-service
+  x-api-lifecycle-stage: production
+
+servers:
+  - url: http://localhost:8080
+    description: Development server
+  - url: https://api.nexliox.com
+    description: Production server
+  - url: https://staging-api.nexliox.com
+    description: Staging server
+
+tags:
+  - name: Health
+    description: Service health and readiness checks
+  - name: Settings
+    description: User settings and preferences management
+  - name: Privacy
+    description: Privacy controls and consent management
+  - name: DSR
+    description: Data Subject Requests (GDPR/CCPA compliant)
+  - name: OAuth
+    description: Connected accounts and OAuth token management
+  - name: FeatureFlags
+    description: Per-user feature flags and experiments
+  - name: Compliance
+    description: Compliance and audit operations (admin only)
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Service health check
+      description: Returns current service health status and dependencies
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        '503':
+          description: Service is degraded or unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+
+  /settings:
+    get:
+      tags:
+        - Settings
+      summary: Get user settings
+      description: Retrieve current user settings and all preferences
+      operationId: getUserSettings
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Settings retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSettings'
+        '401':
+          description: Unauthorized - invalid or missing token
+        '404':
+          description: User settings not found
+        '500':
+          description: Internal server error
+
+    put:
+      tags:
+        - Settings
+      summary: Update user settings
+      description: Update user settings, privacy preferences, notifications, and ad preferences
+      operationId: updateUserSettings
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserSettingsUpdate'
+      responses:
+        '200':
+          description: Settings updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSettings'
+        '400':
+          description: Invalid request body
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - no permission to modify
+        '500':
+          description: Internal server error
+
+  /settings/dsr/requests:
+    get:
+      tags:
+        - DSR
+      summary: Get user's DSR requests
+      description: Retrieve all Data Subject Requests for the authenticated user
+      operationId: getDSRRequests
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+          description: Number of results per page
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+          description: Number of results to skip
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [export, delete, correct]
+          description: Filter by DSR type
+      responses:
+        '200':
+          description: DSR requests retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DSRRequestsList'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /settings/dsr/export:
+    post:
+      tags:
+        - DSR
+      summary: Request data export
+      description: |
+        Request export of user data in standard formats (JSON, CSV).
+        Non-destructive operation, does not require MFA.
+      operationId: requestDataExport
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportRequest'
+      responses:
+        '202':
+          description: Export request accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DSRRequestResponse'
+        '400':
+          description: Invalid request
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '500':
+          description: Internal server error
+
+  /settings/dsr/delete/mfa-challenge:
+    post:
+      tags:
+        - DSR
+      summary: Initiate MFA challenge for account deletion
+      description: |
+        Initiates a multi-factor authentication challenge required before processing
+        a data deletion request. User will receive an OTP via email or SMS.
+      operationId: initiateDeletionMFA
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: MFA challenge created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MFAChallengeResponse'
+        '401':
+          description: Unauthorized
+        '501':
+          description: MFA service not configured
+        '500':
+          description: Internal server error
+
+  /settings/dsr/mfa-verify:
+    post:
+      tags:
+        - DSR
+      summary: Verify MFA challenge
+      description: Verify the MFA code received via email/SMS to complete MFA challenge
+      operationId: verifyMFAChallenge
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                challenge_id:
+                  type: string
+                  format: uuid
+                  description: MFA challenge ID
+                code:
+                  type: string
+                  description: MFA code (6 digits for OTP)
+              required:
+                - challenge_id
+                - code
+      responses:
+        '200':
+          description: MFA verification successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  verified:
+                    type: boolean
+                  message:
+                    type: string
+        '400':
+          description: Invalid or expired code
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /settings/dsr/delete:
+    post:
+      tags:
+        - DSR
+      summary: Request data deletion
+      description: |
+        Request permanent deletion of user account and associated data.
+        **REQUIRES MFA VERIFICATION** - User must first complete MFA challenge.
+        This is a destructive operation that cannot be undone.
+      operationId: requestDataDeletion
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeletionRequest'
+      responses:
+        '202':
+          description: Deletion request accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DSRRequestResponse'
+        '400':
+          description: Invalid request or MFA not verified
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden or legal hold in place
+        '500':
+          description: Internal server error
+
+  /settings/dsr/correct:
+    post:
+      tags:
+        - DSR
+      summary: Request data correction
+      description: Request correction or amendment of inaccurate personal data
+      operationId: requestDataCorrection
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorrectionRequest'
+      responses:
+        '202':
+          description: Correction request accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DSRRequestResponse'
+        '400':
+          description: Invalid request
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /settings/dsr/export/{id}/download-token:
+    post:
+      tags:
+        - DSR
+      summary: Generate one-time download token
+      description: Generate a one-time token for downloading an export package
+      operationId: generateDownloadToken
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: DSR export request ID
+      responses:
+        '200':
+          description: Token generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  ttl_seconds:
+                    type: integer
+                    example: 600
+        '401':
+          description: Unauthorized
+        '404':
+          description: Export request not found
+        '500':
+          description: Internal server error
+
+  /settings/dsr/export/download:
+    get:
+      tags:
+        - DSR
+      summary: Download export package
+      description: Download user data export using one-time token
+      operationId: downloadExport
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+          description: One-time download token
+      responses:
+        '200':
+          description: Export file
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Invalid or expired token
+        '500':
+          description: Internal server error
+
+  /settings/oauth/link:
+    post:
+      tags:
+        - OAuth
+      summary: Link connected account
+      description: Link an external OAuth account (Google, Apple, Facebook, etc.)
+      operationId: linkConnectedAccount
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkAccountRequest'
+      responses:
+        '200':
+          description: Account linked successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectedAccount'
+        '400':
+          description: Invalid request
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /settings/oauth/unlink:
+    post:
+      tags:
+        - OAuth
+      summary: Unlink connected account
+      description: Unlink and revoke access to a connected OAuth account
+      operationId: unlinkConnectedAccount
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  description: OAuth provider identifier
+              required:
+                - provider
+      responses:
+        '200':
+          description: Account unlinked successfully
+        '400':
+          description: Invalid request
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /settings/consent/audit:
+    get:
+      tags:
+        - Privacy
+      summary: Get consent audit trail
+      description: Retrieve audit trail of all consent changes and DSR activities
+      operationId: getConsentAudit
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Audit trail retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditTrail'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token obtained from Auth Service.
+        Token must include 'sub' (user ID) and 'iat' (issued at) claims.
+
+  schemas:
+    HealthStatus:
+      type: object
+      required:
+        - status
+        - service
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, unhealthy]
+        service:
+          type: string
+          example: user-settings-privacy-service
+        version:
+          type: string
+        dependencies:
+          type: object
+          properties:
+            database:
+              type: string
+              enum: [ok, error]
+            redis:
+              type: string
+              enum: [ok, error]
+            kafka:
+              type: string
+              enum: [ok, error]
+
+    UserSettings:
+      type: object
+      required:
+        - user_id
+        - privacy
+        - notifications
+        - ad_prefs
+        - consent_timestamps
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        privacy:
+          $ref: '#/components/schemas/PrivacySettings'
+        notifications:
+          $ref: '#/components/schemas/NotificationPreferences'
+        ad_prefs:
+          $ref: '#/components/schemas/AdPreferences'
+        feature_flags:
+          type: object
+          additionalProperties: true
+        connected_accounts:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ConnectedAccount'
+        consent_timestamps:
+          $ref: '#/components/schemas/ConsentTimestamps'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    PrivacySettings:
+      type: object
+      properties:
+        search_visibility:
+          type: boolean
+          description: Allow user to appear in search results
+        feed_visibility:
+          type: string
+          enum: [public, followers_only, private]
+          description: Feed visibility level
+        ad_personalization:
+          type: boolean
+          description: Allow personalized ads based on behavior
+        data_sharing:
+          type: boolean
+          description: Allow data sharing with partners
+      additionalProperties: true
+
+    NotificationPreferences:
+      type: object
+      properties:
+        email:
+          type: object
+          properties:
+            marketing:
+              type: boolean
+            updates:
+              type: boolean
+            security:
+              type: boolean
+        push:
+          type: object
+          properties:
+            messages:
+              type: boolean
+            mentions:
+              type: boolean
+            comments:
+              type: boolean
+      additionalProperties: true
+
+    AdPreferences:
+      type: object
+      properties:
+        personalized_ads:
+          type: boolean
+        third_party_sharing:
+          type: boolean
+      additionalProperties: true
+
+    ConsentTimestamps:
+      type: object
+      properties:
+        privacy_policy:
+          type: string
+          format: date-time
+        terms_of_service:
+          type: string
+          format: date-time
+        ad_personalization:
+          type: string
+          format: date-time
+        data_sharing:
+          type: string
+          format: date-time
+      additionalProperties:
+        type: string
+        format: date-time
+
+    ConnectedAccount:
+      type: object
+      required:
+        - provider
+        - account_id
+      properties:
+        provider:
+          type: string
+          description: OAuth provider (google, apple, facebook, etc.)
+        account_id:
+          type: string
+          description: User ID on the provider's platform
+        expires_at:
+          type: string
+          format: date-time
+          description: Token expiration time
+        connected_at:
+          type: string
+          format: date-time
+        last_verified:
+          type: string
+          format: date-time
+        requires_reauth:
+          type: boolean
+          description: Whether account needs re-authentication
+        scopes:
+          type: array
+          items:
+            type: string
+          description: Granted OAuth scopes
+
+    UserSettingsUpdate:
+      type: object
+      properties:
+        privacy:
+          $ref: '#/components/schemas/PrivacySettings'
+        notifications:
+          $ref: '#/components/schemas/NotificationPreferences'
+        ad_prefs:
+          $ref: '#/components/schemas/AdPreferences'
+        feature_flags:
+          type: object
+          additionalProperties: true
+
+    ExportRequest:
+      type: object
+      required:
+        - scope
+      properties:
+        scope:
+          type: object
+          description: Data scope to export
+          properties:
+            settings:
+              type: boolean
+            profile:
+              type: boolean
+            activity:
+              type: boolean
+            all:
+              type: boolean
+              description: Export all data
+        delivery_address:
+          type: string
+          format: email
+          description: Optional email for delivery notification
+
+    DeletionRequest:
+      type: object
+      required:
+        - scope
+        - mfa_challenge_id
+      properties:
+        scope:
+          type: object
+          description: Data scope to delete
+        mfa_challenge_id:
+          type: string
+          format: uuid
+          description: MFA challenge ID (must be verified)
+        mfa_code:
+          type: string
+          description: MFA verification code
+
+    CorrectionRequest:
+      type: object
+      required:
+        - scope
+        - corrections
+      properties:
+        scope:
+          type: object
+          description: Data scope to correct
+        corrections:
+          type: object
+          description: Corrections to apply
+          additionalProperties: true
+
+    LinkAccountRequest:
+      type: object
+      required:
+        - provider
+        - oauth_token
+      properties:
+        provider:
+          type: string
+          description: OAuth provider
+        oauth_token:
+          type: string
+          description: OAuth access token
+        consent_ts:
+          type: string
+          format: date-time
+          description: Consent timestamp
+
+    MFAChallengeResponse:
+      type: object
+      required:
+        - challenge_id
+        - method
+        - expires_at
+      properties:
+        challenge_id:
+          type: string
+          format: uuid
+        method:
+          type: string
+          enum: [totp, email_otp, sms_otp]
+          description: MFA method used
+        expires_at:
+          type: string
+          format: date-time
+        message:
+          type: string
+          description: User-friendly message
+
+    DSRRequestResponse:
+      type: object
+      required:
+        - id
+        - status
+        - type
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: DSR request ID
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        type:
+          type: string
+          enum: [export, delete, correct]
+        created_at:
+          type: string
+          format: date-time
+        message:
+          type: string
+
+    DSRRequestsList:
+      type: object
+      required:
+        - data
+        - total
+        - limit
+        - offset
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DSRRequestResponse'
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+
+    AuditTrail:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              action:
+                type: string
+              details:
+                type: object
+                additionalProperties: true
+              timestamp:
+                type: string
+                format: date-time
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+
+    Error:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        statusCode:
+          type: integer

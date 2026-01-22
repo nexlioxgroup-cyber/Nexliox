@@ -1,0 +1,31 @@
+# WAF Configuration for Video Service
+
+waf:
+  enabled: true
+  rules_file: "rules.json"
+  block_mode: true
+  log_level: "info"
+  
+  # Rate limiting
+  rate_limiting:
+    enabled: true
+    requests_per_minute: 1000
+    burst_limit: 2000
+    
+  # IP filtering
+  ip_filtering:
+    enabled: true
+    whitelist: []
+    blacklist: []
+    
+  # Content filtering
+  content_filtering:
+    enabled: true
+    max_file_size: "100MB"
+    allowed_mime_types:
+      - "video/mp4"
+      - "video/avi"
+      - "video/mov"
+      - "video/wmv"
+      - "video/flv"
+      - "video/webm"

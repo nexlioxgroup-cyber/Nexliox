@@ -1,0 +1,21 @@
+# Code owners for Payments Orchestration Service
+
+# Default owners
+* @nexliox/payments-team
+
+# Specific paths
+src/application/ @nexliox/payments-team @nexliox/backend-architects
+src/domain/ @nexliox/payments-team @nexliox/backend-architects
+src/infrastructure/ @nexliox/backend-architects
+src/presentation/ @nexliox/payments-team
+src/bootstrap/ @nexliox/backend-architects
+
+# Configuration files
+api/ @nexliox/payments-team @nexliox/platform-team
+config/ @nexliox/platform-team
+deployments/ @nexliox/platform-team
+observability/ @nexliox/platform-team
+
+# Documentation
+README.md @nexliox/payments-team
+SECURITY.md @nexliox/security-team

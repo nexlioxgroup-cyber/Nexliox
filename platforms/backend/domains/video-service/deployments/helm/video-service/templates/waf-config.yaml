@@ -1,0 +1,11 @@
+{{- if .Values.security.waf.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "video-service.fullname" . }}-waf-rules
+  labels:
+    {{- include "video-service.labels" . | nindent 4 }}
+data:
+  rules.conf: |
+{{ .Values.security.waf.rules | indent 4 }}
+{{- end }}

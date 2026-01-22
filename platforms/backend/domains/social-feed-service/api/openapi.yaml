@@ -1,0 +1,1186 @@
+openapi: 3.1.0
+info:
+  title: Social Feed Service API
+  description: API for managing social feeds, posts, comments, and interactions
+  version: 1.0.0
+  contact:
+    name: Nexliox Platform Team
+    email: platform@nexliox.com
+
+servers:
+  - url: https://api.nexliox.com/social-feed
+    description: Production server
+  - url: https://staging-api.nexliox.com/social-feed
+    description: Staging server
+  - url: http://localhost:3002/social-feed
+    description: Local development
+
+tags:
+  - name: posts
+    description: Operations related to posts
+  - name: comments
+    description: Operations related to comments
+  - name: likes
+    description: Operations related to likes and reactions
+  - name: feeds
+    description: Operations related to user feeds
+  - name: advanced-comments
+    description: Operations related to advanced comment features
+
+paths:
+  /posts:
+    post:
+      summary: Create a new post
+      description: Create a new post in the social feed
+      operationId: createPost
+      tags:
+        - posts
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePostRequest'
+      responses:
+        '201':
+          description: Post created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    
+    get:
+      summary: Get posts
+      description: Get posts with pagination and filtering
+      operationId: getPosts
+      tags:
+        - posts
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: userId
+          in: query
+          description: Filter posts by user ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Posts retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Post'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /posts/{postId}:
+    get:
+      summary: Get a post by ID
+      description: Get a specific post by its ID
+      operationId: getPostById
+      tags:
+        - posts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          description: ID of the post to retrieve
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Post retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    
+    put:
+      summary: Update a post
+      description: Update an existing post
+      operationId: updatePost
+      tags:
+        - posts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          description: ID of the post to update
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePostRequest'
+      responses:
+        '200':
+          description: Post updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    
+    delete:
+      summary: Delete a post
+      description: Delete an existing post
+      operationId: deletePost
+      tags:
+        - posts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          description: ID of the post to delete
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Post deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /posts/user/{userId}:
+    get:
+      summary: Get posts by user ID
+      description: Get all posts created by a specific user
+      operationId: getPostsByUserId
+      tags:
+        - posts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: ID of the user whose posts to retrieve
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/OffsetParam'
+      responses:
+        '200':
+          description: Posts retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /posts/{postId}/comments:
+    post:
+      summary: Add a comment to a post
+      description: Add a new comment to a specific post
+      operationId: addComment
+      tags:
+        - comments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          description: ID of the post to comment on
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommentRequest'
+      responses:
+        '201':
+          description: Comment added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    
+    get:
+      summary: Get comments for a post
+      description: Get all comments for a specific post with pagination
+      operationId: getComments
+      tags:
+        - comments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          description: ID of the post to get comments for
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Comments retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Comment'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /comments/{commentId}:
+    put:
+      summary: Update a comment
+      description: Update an existing comment
+      operationId: updateComment
+      tags:
+        - comments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: commentId
+          in: path
+          required: true
+          description: ID of the comment to update
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCommentRequest'
+      responses:
+        '200':
+          description: Comment updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    
+    delete:
+      summary: Delete a comment
+      description: Delete an existing comment
+      operationId: deleteComment
+      tags:
+        - comments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: commentId
+          in: path
+          required: true
+          description: ID of the comment to delete
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Comment deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /posts/{postId}/likes:
+    post:
+      summary: Like a post
+      description: Add a like to a specific post
+      operationId: likePost
+      tags:
+        - likes
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          description: ID of the post to like
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLikeRequest'
+      responses:
+        '201':
+          description: Post liked successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Like'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Post already liked by user
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      summary: Unlike a post
+      description: Remove a like from a specific post
+      operationId: unlikePost
+      tags:
+        - likes
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          description: ID of the post to unlike
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Post unliked successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    get:
+      summary: Get likes for a post
+      description: Get all likes for a specific post
+      operationId: getLikesForPost
+      tags:
+        - likes
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          description: ID of the post to get likes for
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Likes retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Like'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /comments/{commentId}/likes:
+    post:
+      summary: Like a comment
+      description: Add a like to a specific comment
+      operationId: likeComment
+      tags:
+        - likes
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: commentId
+          in: path
+          required: true
+          description: ID of the comment to like
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLikeRequest'
+      responses:
+        '201':
+          description: Comment liked successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Like'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Comment already liked by user
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      summary: Unlike a comment
+      description: Remove a like from a specific comment
+      operationId: unlikeComment
+      tags:
+        - likes
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: commentId
+          in: path
+          required: true
+          description: ID of the comment to unlike
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Comment unliked successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    get:
+      summary: Get likes for a comment
+      description: Get all likes for a specific comment
+      operationId: getLikesForComment
+      tags:
+        - likes
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: commentId
+          in: path
+          required: true
+          description: ID of the comment to get likes for
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Likes retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Like'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /feeds/me:
+    get:
+      summary: Get user's feed
+      description: Get the current user's personalized feed
+      operationId: getUserFeed
+      tags:
+        - feeds
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: feedType
+          in: query
+          description: Type of feed to retrieve
+          schema:
+            type: string
+            enum: [home, following, trending, recommended]
+            default: home
+      responses:
+        '200':
+          description: Feed retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Post'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /feeds/me/refresh:
+    post:
+      summary: Refresh user's feed
+      description: Refresh the current user's personalized feed
+      operationId: refreshUserFeed
+      tags:
+        - feeds
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Feed refreshed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /comments/{commentId}/like-reason:
+    post:
+      summary: Add like reason to a comment
+      description: Add a reason for liking a specific comment
+      operationId: addLikeReason
+      tags:
+        - advanced-comments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: commentId
+          in: path
+          required: true
+          description: ID of the comment to add like reason to
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddLikeReasonRequest'
+      responses:
+        '200':
+          description: Like reason added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdvancedComment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: User already added a like reason for this comment
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /comments/{commentId}/dislike-reason:
+    post:
+      summary: Add dislike reason to a comment
+      description: Add a reason for disliking a specific comment
+      operationId: addDislikeReason
+      tags:
+        - advanced-comments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: commentId
+          in: path
+          required: true
+          description: ID of the comment to add dislike reason to
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddDislikeReasonRequest'
+      responses:
+        '200':
+          description: Dislike reason added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdvancedComment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: User already added a dislike reason for this comment
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /comments/{commentId}/opinion:
+    post:
+      summary: Add opinion to a comment
+      description: Add an opinion to a specific comment
+      operationId: addOpinion
+      tags:
+        - advanced-comments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: commentId
+          in: path
+          required: true
+          description: ID of the comment to add opinion to
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddOpinionRequest'
+      responses:
+        '200':
+          description: Opinion added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdvancedComment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: User already added an opinion for this comment
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /comments/{commentId}/advanced:
+    get:
+      summary: Get advanced comment by ID
+      description: Get a specific advanced comment by its ID
+      operationId: getAdvancedCommentById
+      tags:
+        - advanced-comments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: commentId
+          in: path
+          required: true
+          description: ID of the comment to retrieve
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Advanced comment retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdvancedComment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      description: Page number for pagination
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    
+    LimitParam:
+      name: limit
+      in: query
+      description: Number of items per page
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+    OffsetParam:
+      name: offset
+      in: query
+      description: Number of items to skip
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+
+  schemas:
+    CreatePostRequest:
+      type: object
+      required:
+        - content
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        mediaUrls:
+          type: array
+          items:
+            type: string
+            format: uri
+          maxItems: 10
+        visibility:
+          type: string
+          enum: [public, followers_only, private]
+          default: public
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+    
+    UpdatePostRequest:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        mediaUrls:
+          type: array
+          items:
+            type: string
+            format: uri
+          maxItems: 10
+        visibility:
+          type: string
+          enum: [public, followers_only, private]
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+    
+    CreateCommentRequest:
+      type: object
+      required:
+        - content
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        parentCommentId:
+          type: string
+          format: uuid
+          description: ID of parent comment if this is a reply
+    
+    UpdateCommentRequest:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    
+    CreateLikeRequest:
+      type: object
+      properties:
+        reactionType:
+          type: string
+          enum: [like, love, laugh, wow, sad, angry]
+          default: like
+    
+    AddLikeReasonRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+    
+    AddDislikeReasonRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+    
+    AddOpinionRequest:
+      type: object
+      required:
+        - opinion
+      properties:
+        opinion:
+          type: string
+          minLength: 1
+          maxLength: 500
+    
+    Post:
+      type: object
+      required:
+        - id
+        - userId
+        - content
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        content:
+          type: string
+        mediaUrls:
+          type: array
+          items:
+            type: string
+            format: uri
+        visibility:
+          type: string
+          enum: [public, followers_only, private]
+        tags:
+          type: array
+          items:
+            type: string
+        likesCount:
+          type: integer
+          minimum: 0
+        commentsCount:
+          type: integer
+          minimum: 0
+        sharesCount:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        deletedAt:
+          type: string
+          format: date-time
+        userReaction:
+          type: string
+          enum: [like, love, laugh, wow, sad, angry, none]
+          default: none
+    
+    Comment:
+      type: object
+      required:
+        - id
+        - postId
+        - userId
+        - content
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        postId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        parentCommentId:
+          type: string
+          format: uuid
+        content:
+          type: string
+        likesCount:
+          type: integer
+          minimum: 0
+        repliesCount:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        deletedAt:
+          type: string
+          format: date-time
+    
+    AdvancedComment:
+      type: object
+      required:
+        - id
+        - postId
+        - userId
+        - content
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        postId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        parentCommentId:
+          type: string
+          format: uuid
+        content:
+          type: string
+        likesCount:
+          type: integer
+          minimum: 0
+        repliesCount:
+          type: integer
+          minimum: 0
+        likeReason:
+          type: string
+        dislikeReason:
+          type: string
+        opinion:
+          type: string
+        likeReasonsCount:
+          type: integer
+          minimum: 0
+        dislikeReasonsCount:
+          type: integer
+          minimum: 0
+        opinionsCount:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        deletedAt:
+          type: string
+          format: date-time
+    
+    Like:
+      type: object
+      required:
+        - id
+        - userId
+        - targetId
+        - targetType
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        targetId:
+          type: string
+          format: uuid
+        targetType:
+          type: string
+          enum: [post, comment]
+        reactionType:
+          type: string
+          enum: [like, love, laugh, wow, sad, angry]
+        createdAt:
+          type: string
+          format: date-time
+    
+    Pagination:
+      type: object
+      required:
+        - page
+        - limit
+        - totalItems
+        - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

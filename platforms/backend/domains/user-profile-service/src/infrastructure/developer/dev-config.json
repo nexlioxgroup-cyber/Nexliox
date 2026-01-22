@@ -1,0 +1,24 @@
+{
+  "environment": "local",
+  "services": {
+    "userProfile": {
+      "port": 3001,
+      "grpcPort": 50051,
+      "host": "localhost"
+    }
+  },
+  "database": {
+    "host": "localhost",
+    "port": 5432,
+    "name": "user_profile_dev",
+    "user": "dev_user"
+  },
+  "redis": {
+    "url": "redis://localhost:6379"
+  },
+  "features": {
+    "enableTracing": true,
+    "enableMetrics": true,
+    "enableLogging": true
+  }
+}

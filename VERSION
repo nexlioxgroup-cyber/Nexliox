@@ -1,0 +1,5 @@
+Nexliox Platform Deployment Package
+Version: 1.0.0
+Build Date: 2025-11-29
+Platform: Kubernetes
+Supported Environments: production, staging, development

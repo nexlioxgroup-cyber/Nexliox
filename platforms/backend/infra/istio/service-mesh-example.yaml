@@ -1,0 +1,112 @@
+# Example service mesh configuration for a Nexliox service
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nexliox-services
+  labels:
+    istio-injection: enabled
+---
+# Gateway for external traffic
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: nexliox-gateway
+  namespace: nexliox-services
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+  - port:
+      number: 80
+      name: http
+      protocol: HTTP
+    hosts:
+    - "*.nexliox.com"
+---
+# VirtualService to route traffic to services
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: user-profile-service
+  namespace: nexliox-services
+spec:
+  hosts:
+  - user-profile.nexliox.com
+  gateways:
+  - nexliox-gateway
+  http:
+  - match:
+    - uri:
+        prefix: /api/v1/user
+    route:
+    - destination:
+        host: user-profile-service
+        port:
+          number: 80
+---
+# DestinationRule for user-profile-service with mTLS
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: user-profile-service
+  namespace: nexliox-services
+spec:
+  host: user-profile-service
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 1000
+        maxRequestsPerConnection: 10
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 30s
+      baseEjectionTime: 30s
+---
+# AuthorizationPolicy to enforce OPA RBAC
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: user-profile-rbac
+  namespace: nexliox-services
+spec:
+  selector:
+    matchLabels:
+      app: user-profile-service
+  action: CUSTOM
+  provider:
+    name: "opa"
+  rules:
+  - {}
+---
+# EnvoyFilter to integrate with OPA
+apiVersion: networking.istio.io/v1alpha3
+kind: EnvoyFilter
+metadata:
+  name: opa-authz
+  namespace: nexliox-services
+spec:
+  configPatches:
+  - applyTo: HTTP_FILTER
+    match:
+      context: SIDECAR_INBOUND
+      listener:
+        filterChain:
+          filter:
+            name: "envoy.filters.network.http_connection_manager"
+            subFilter:
+              name: "envoy.filters.http.router"
+    patch:
+      operation: INSERT_BEFORE
+      value:
+        name: envoy.ext_authz
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.filters.http.ext_authz.v3.ExtAuthz
+          grpc_service:
+            envoy_grpc:
+              cluster_name: opa.opa.svc.cluster.local
+            timeout: 0.5s
+          include_peer_certificate: true

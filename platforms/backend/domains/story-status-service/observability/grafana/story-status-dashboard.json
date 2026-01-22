@@ -1,0 +1,103 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Story & Status Service Dashboard",
+    "tags": ["nexliox", "story-status"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "25s",
+    "rows": [
+      {
+        "title": "Service Health",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 1,
+            "title": "Service Uptime",
+            "type": "stat",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "up{job=\"story-status-service\"}",
+                "legendFormat": "Uptime"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "title": "Request Rate",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(http_requests_total[5m])",
+                "legendFormat": "{{method}} {{status}}"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Business Metrics",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 3,
+            "title": "Stories Upload Rate",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(stories_upload_rate_total[5m])",
+                "legendFormat": "{{type}}"
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "title": "Story Views",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(story_view_rate_total[5m])",
+                "legendFormat": "{{type}}"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "System Metrics",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 5,
+            "title": "Memory Usage",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "nodejs_heap_size_used_bytes{job=\"story-status-service\"}",
+                "legendFormat": "Heap Used"
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "title": "CPU Usage",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(process_cpu_seconds_total[5m])",
+                "legendFormat": "CPU"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

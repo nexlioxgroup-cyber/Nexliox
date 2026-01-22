@@ -1,0 +1,26 @@
+{
+  "server": {
+    "port": 3000,
+    "host": "0.0.0.0"
+  },
+  "database": {
+    "url": "postgresql://user:password@localhost:5432/notification_db"
+  },
+  "redis": {
+    "url": "redis://localhost:6379"
+  },
+  "jwt": {
+    "secret": "nexliox-notification-secret",
+    "expiresIn": "1h"
+  },
+  "rateLimit": {
+    "max": 100,
+    "windowMs": 60000
+  },
+  "cors": {
+    "origin": "*"
+  },
+  "logging": {
+    "level": "info"
+  }
+}

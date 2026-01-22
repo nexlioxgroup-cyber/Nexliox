@@ -1,0 +1,280 @@
+openapi: 3.1.0
+info:
+  title: Recommendation Engine API
+  description: API for the Recommendation Engine Service of Nexliox Platform
+  version: 1.0.0
+  contact:
+    name: Nexliox Team
+    email: tech@nexliox.com
+
+servers:
+  - url: http://localhost:3000
+    description: Development server
+
+paths:
+  /recommendations:
+    get:
+      summary: Get recommendations
+      description: Generate and serve recommendations for a user
+      operationId: getRecommendations
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: categories
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: algorithmMode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [personalized, chronological, popularity, custom]
+            default: personalized
+        - name: customPriority
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: includeLocation
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: radius
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: 0.1
+            maximum: 100
+        - name: seasonalTheme
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: discoveryMode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [default, trending, local, similar]
+      responses:
+        '200':
+          description: Successful response with recommendations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Recommendation'
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /recommendations/{id}:
+    get:
+      summary: Get recommendation by ID
+      description: Retrieve a specific recommendation by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response with recommendation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Recommendation'
+        '404':
+          description: Recommendation not found
+        '500':
+          description: Internal server error
+
+  /recommendations/user/{userId}:
+    get:
+      summary: Get user recommendations
+      description: Retrieve recent recommendations for a specific user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful response with recommendations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Recommendation'
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /recommendations/interaction:
+    post:
+      summary: Record user interaction
+      description: Record user interaction with a recommendation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                contentItemId:
+                  type: string
+                interactionType:
+                  type: string
+              required:
+                - userId
+                - contentItemId
+                - interactionType
+      responses:
+        '200':
+          description: Interaction recorded successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /recommendations/refresh/{userId}:
+    post:
+      summary: Refresh user recommendations
+      description: Generate fresh recommendations for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response with new recommendations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Recommendation'
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+    Recommendation:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        contentItemId:
+          type: string
+        confidenceScore:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+        rank:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        timeOfDay:
+          type: string
+          enum: [morning, afternoon, evening, night]
+        referrer:
+          type: string
+        custom:
+          type: object
+          additionalProperties: true
+      required:
+        - id
+        - userId
+        - contentItemId
+        - confidenceScore
+        - rank
+        - reason
+        - createdAt
+        - expiresAt
+
+    RecommendationFeedback:
+      type: object
+      properties:
+        recommendationId:
+          type: string
+        candidateId:
+          type: string
+        feedback:
+          type: string
+          enum: [like, dislike, click, skip]
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - recommendationId
+        - candidateId
+        - feedback
+        - timestamp

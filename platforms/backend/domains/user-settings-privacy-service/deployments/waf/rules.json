@@ -1,0 +1,50 @@
+{
+  "rules": [
+    {
+      "id": "SETTINGS_001",
+      "name": "Block malicious settings content",
+      "description": "Prevent creation of settings with malicious content",
+      "severity": "high",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "regex",
+          "operator": "match",
+          "value": ".*(script|javascript|vbscript|onload|onerror).*"
+        }
+      ],
+      "action": "block"
+    },
+    {
+      "id": "SETTINGS_002",
+      "name": "Rate limit settings updates",
+      "description": "Limit the number of settings updates per user per hour",
+      "severity": "medium",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "rate_limit",
+          "operator": "greater_than",
+          "value": 20,
+          "window": "1h"
+        }
+      ],
+      "action": "throttle"
+    },
+    {
+      "id": "SETTINGS_003",
+      "name": "Block offensive settings content",
+      "description": "Prevent creation of settings with offensive content",
+      "severity": "medium",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "regex",
+          "operator": "match",
+          "value": ".*(offensive|inappropriate|banned).*"
+        }
+      ],
+      "action": "block"
+    }
+  ]
+}

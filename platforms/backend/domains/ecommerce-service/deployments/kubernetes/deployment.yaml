@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ecommerce-service
+  labels:
+    app: ecommerce-service
+    version: v1
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ecommerce-service
+  template:
+    metadata:
+      labels:
+        app: ecommerce-service
+    spec:
+      containers:
+      - name: ecommerce-service
+        image: nexliox/ecommerce-service:latest
+        ports:
+        - containerPort: 3000
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: PORT
+          value: "3000"
+        - name: DB_HOST
+          value: "postgresql"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "ecommerce_service"
+        - name: DB_USER
+          value: "postgres"
+        - name: DB_PASSWORD_REF
+          value: "vault:secret/data/ecommerce/db#password"
+        - name: REDIS_HOST
+          value: "redis"
+        - name: REDIS_PORT
+          value: "6379"
+        - name: CORS_ORIGIN
+          value: "*"
+        - name: JWT_SECRET_REF
+          value: "vault:secret/data/ecommerce/jwt#secret"
+        - name: RATE_LIMIT_MAX
+          value: "100"
+        - name: RATE_LIMIT_WINDOW
+          value: "1 minute"
+        - name: INVENTORY_LOCK_DURATION
+          value: "15"
+        - name: ESCROW_RELEASE_DAYS
+          value: "14"
+        - name: PLATFORM_COMMISSION
+          value: "10"
+        - name: SELLER_MIN_KYC_LEVEL
+          value: "level_2"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5

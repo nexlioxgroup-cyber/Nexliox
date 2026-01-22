@@ -1,0 +1,14 @@
+{
+  "name": "@nexliox/types",
+  "version": "1.0.0",
+  "description": "Shared TypeScript + Dart types",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build:shared": "tsc",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["types", "typescript", "dart", "models"],
+  "author": "Nexliox",
+  "license": "MIT"
+}

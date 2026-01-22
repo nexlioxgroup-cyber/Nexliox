@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: story-status-service
+  labels:
+    app: story-status-service
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: story-status-service
+  template:
+    metadata:
+      labels:
+        app: story-status-service
+    spec:
+      serviceAccountName: story-status-service
+      containers:
+      - name: story-status-service
+        image: nexliox/story-status-service:latest
+        ports:
+        - containerPort: 3000
+        envFrom:
+        - configMapRef:
+            name: story-status-config
+        - secretRef:
+            name: story-status-secrets
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"

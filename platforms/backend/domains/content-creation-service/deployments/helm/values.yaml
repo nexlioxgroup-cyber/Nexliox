@@ -1,0 +1,30 @@
+# Default values for content-creation-service
+replicaCount: 1
+
+image:
+  repository: nexliox/content-creation-service
+  tag: latest
+  pullPolicy: Always
+
+service:
+  type: ClusterIP
+  port: 3000
+
+env:
+  NEXLIOX_ENV: production
+  NEXLIOX_CONTENT_CREATION_PORT: 3000
+  NEXLIOX_CONTENT_CREATION_HOST: 0.0.0.0
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 250m
+    memory: 256Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80

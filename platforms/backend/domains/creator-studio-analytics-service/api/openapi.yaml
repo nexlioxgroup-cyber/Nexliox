@@ -1,0 +1,289 @@
+openapi: 3.1.0
+info:
+  title: Creator Studio & Analytics Service API
+  description: APIs for creator studio and analytics functionality
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Development server
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Check if the service is running
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /creator/{id}/dashboard:
+    get:
+      summary: Get creator dashboard
+      description: Retrieve dashboard information for a creator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Creator not found
+        '500':
+          description: Internal server error
+  /creator/{id}/analytics:
+    get:
+      summary: Get creator analytics
+      description: Retrieve analytics data for a creator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: metric
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: range
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Creator not found
+        '500':
+          description: Internal server error
+  /creator:
+    post:
+      summary: Create creator
+      description: Create a new creator profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                tier:
+                  type: string
+                  enum: [standard, premium, verified]
+                kycStatus:
+                  type: string
+                  enum: [not_submitted, pending, verified, rejected]
+      responses:
+        '201':
+          description: Creator created successfully
+        '500':
+          description: Internal server error
+  /creator/{id}:
+    get:
+      summary: Get creator
+      description: Retrieve a creator profile by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Creator'
+        '404':
+          description: Creator not found
+        '500':
+          description: Internal server error
+  /creator/{id}/schedule:
+    post:
+      summary: Schedule content
+      description: Schedule content for future publication
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                postSpec:
+                  type: object
+                scheduledAt:
+                  type: string
+                  format: date-time
+                scheduleToken:
+                  type: string
+      responses:
+        '201':
+          description: Schedule created successfully
+        '500':
+          description: Internal server error
+  /creator/{id}/claim:
+    post:
+      summary: Claim content
+      description: Claim content for a creator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Content claimed successfully
+        '500':
+          description: Internal server error
+  /creator/{id}/payouts:
+    get:
+      summary: Get creator payouts
+      description: Retrieve payout information for a creator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PayoutRequest'
+        '404':
+          description: Creator not found
+        '500':
+          description: Internal server error
+    post:
+      summary: Initiate payout
+      description: Initiate a payout for a creator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+                currency:
+                  type: string
+      responses:
+        '201':
+          description: Payout initiated successfully
+        '500':
+          description: Internal server error
+components:
+  schemas:
+    Creator:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        tier:
+          type: string
+          enum: [standard, premium, verified]
+        kycStatus:
+          type: string
+          enum: [not_submitted, pending, verified, rejected]
+        payoutRef:
+          type: string
+        settings:
+          type: object
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Schedule:
+      type: object
+      properties:
+        id:
+          type: string
+        creatorId:
+          type: string
+        postSpec:
+          type: object
+        scheduledAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [draft, scheduled, published, failed, cancelled]
+        scheduleToken:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PayoutRequest:
+      type: object
+      properties:
+        id:
+          type: string
+        creatorId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, completed, failed, cancelled]
+        scheduledAt:
+          type: string
+          format: date-time
+        processedAt:
+          type: string
+          format: date-time
+        failureReason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time

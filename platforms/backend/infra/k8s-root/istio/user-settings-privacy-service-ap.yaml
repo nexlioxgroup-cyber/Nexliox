@@ -1,0 +1,17 @@
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: user-settings-privacy-service
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: user-settings-privacy-service
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/nexliox/sa/*"]
+      to:
+        - operation:
+            methods: ["GET", "POST", "PUT", "DELETE"]
+            paths: ["/api/v1/*"]

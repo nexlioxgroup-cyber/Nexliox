@@ -1,0 +1,233 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Social Graph Service",
+    "tags": ["social-graph", "microservice"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "25s",
+    "rows": [
+      {
+        "title": "Service Health",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 1,
+            "title": "Service Status",
+            "type": "singlestat",
+            "span": 4,
+            "targets": [
+              {
+                "expr": "up{job=\"social-graph-service\"}",
+                "format": "time_series"
+              }
+            ],
+            "valueName": "current",
+            "prefix": "Status: ",
+            "postfix": "",
+            "thresholds": "0,1",
+            "colorBackground": true,
+            "colors": ["#d44a3a", "rgba(237, 129, 40, 0.89)", "#299c46"]
+          },
+          {
+            "id": 2,
+            "title": "Error Rate",
+            "type": "graph",
+            "span": 4,
+            "targets": [
+              {
+                "expr": "rate(http_requests_total{job=\"social-graph-service\",status=~\"5..\"}[5m])",
+                "format": "time_series",
+                "legendFormat": "5xx Errors"
+              },
+              {
+                "expr": "rate(http_requests_total{job=\"social-graph-service\",status=~\"4..\"}[5m])",
+                "format": "time_series",
+                "legendFormat": "4xx Errors"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "short",
+                "label": "Requests/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "title": "Request Latency (95th Percentile)",
+            "type": "graph",
+            "span": 4,
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=\"social-graph-service\"}[5m]))",
+                "format": "time_series",
+                "legendFormat": "Latency"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Seconds"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Business Metrics",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 4,
+            "title": "Follow Operations",
+            "type": "graph",
+            "span": 4,
+            "targets": [
+              {
+                "expr": "rate(social_graph_follow_operations_total[5m])",
+                "format": "time_series",
+                "legendFormat": "Follows"
+              },
+              {
+                "expr": "rate(social_graph_unfollow_operations_total[5m])",
+                "format": "time_series",
+                "legendFormat": "Unfollows"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "short",
+                "label": "Operations/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "id": 5,
+            "title": "Block Operations",
+            "type": "graph",
+            "span": 4,
+            "targets": [
+              {
+                "expr": "rate(social_graph_block_operations_total[5m])",
+                "format": "time_series",
+                "legendFormat": "Blocks"
+              },
+              {
+                "expr": "rate(social_graph_unblock_operations_total[5m])",
+                "format": "time_series",
+                "legendFormat": "Unblocks"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "short",
+                "label": "Operations/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "title": "Mute Operations",
+            "type": "graph",
+            "span": 4,
+            "targets": [
+              {
+                "expr": "rate(social_graph_mute_operations_total[5m])",
+                "format": "time_series",
+                "legendFormat": "Mutes"
+              },
+              {
+                "expr": "rate(social_graph_unmute_operations_total[5m])",
+                "format": "time_series",
+                "legendFormat": "Unmutes"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "short",
+                "label": "Operations/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Database Metrics",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 7,
+            "title": "Database Connections",
+            "type": "graph",
+            "span": 6,
+            "targets": [
+              {
+                "expr": "social_graph_database_connections_active",
+                "format": "time_series",
+                "legendFormat": "Active"
+              },
+              {
+                "expr": "social_graph_database_connections_idle",
+                "format": "time_series",
+                "legendFormat": "Idle"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "short",
+                "label": "Connections"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "id": 8,
+            "title": "Database Query Duration",
+            "type": "graph",
+            "span": 6,
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(social_graph_database_query_duration_seconds_bucket[5m]))",
+                "format": "time_series",
+                "legendFormat": "95th Percentile"
+              },
+              {
+                "expr": "histogram_quantile(0.50, rate(social_graph_database_query_duration_seconds_bucket[5m]))",
+                "format": "time_series",
+                "legendFormat": "50th Percentile"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Seconds"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

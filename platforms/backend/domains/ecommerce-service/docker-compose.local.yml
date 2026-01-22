@@ -1,0 +1,52 @@
+version: '3.8'
+services:
+  ecommerce-service:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - DB_HOST=postgresql
+      - DB_PORT=5432
+      - DB_NAME=ecommerce_service
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=local-development-secret
+      - CORS_ORIGIN=*
+    depends_on:
+      - postgresql
+      - redis
+    volumes:
+      - .:/app
+      - /app/node_modules
+    networks:
+      - ecommerce-local
+
+  postgresql:
+    image: postgres:13
+    environment:
+      - POSTGRES_DB=ecommerce_service
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - postgresql_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - ecommerce-local
+
+  redis:
+    image: redis:6
+    ports:
+      - "6379:6379"
+    networks:
+      - ecommerce-local
+
+volumes:
+  postgresql_data:
+
+networks:
+  ecommerce-local:

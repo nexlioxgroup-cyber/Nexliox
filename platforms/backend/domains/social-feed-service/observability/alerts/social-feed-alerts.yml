@@ -1,0 +1,128 @@
+groups:
+- name: social-feed-service-alerts
+  rules:
+  - alert: HighPostCreationFailureRate
+    expr: rate(social_post_creation_failure_total[5m]) > 10
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High post creation failure rate detected"
+      description: "Post creation failure rate is {{ $value }} which is above the threshold of 10 per minute"
+
+  - alert: HighCommentCreationFailureRate
+    expr: rate(social_comment_creation_failure_total[5m]) > 10
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High comment creation failure rate detected"
+      description: "Comment creation failure rate is {{ $value }} which is above the threshold of 10 per minute"
+
+  - alert: HighLikeCreationFailureRate
+    expr: rate(social_like_creation_failure_total[5m]) > 10
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High like creation failure rate detected"
+      description: "Like creation failure rate is {{ $value }} which is above the threshold of 10 per minute"
+
+  - alert: HighFeedGenerationLatency
+    expr: social_feed_generation_duration_seconds{quantile="0.95"} > 2
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High feed generation latency"
+      description: "Feed generation latency (p95) is {{ $value }} seconds which is above the threshold of 2 seconds"
+
+  - alert: SocialFeedServiceDown
+    expr: up{job="social-feed-service"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Social feed service is down"
+      description: "Social feed service has been down for more than 1 minute"
+
+  - alert: HighFeedRetrievalLatency
+    expr: feed_retrieval_duration_seconds{quantile="0.95"} > 0.3
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High feed retrieval latency"
+      description: "Feed retrieval latency (p95) is {{ $value }} seconds which is above the threshold of 0.3 seconds"
+
+  - alert: HighPostCreationLatency
+    expr: post_creation_duration_seconds{quantile="0.95"} > 0.5
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High post creation latency"
+      description: "Post creation latency (p95) is {{ $value }} seconds which is above the threshold of 0.5 seconds"
+
+  - alert: HighCommentCreationLatency
+    expr: comment_creation_duration_seconds{quantile="0.95"} > 0.2
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High comment creation latency"
+      description: "Comment creation latency (p95) is {{ $value }} seconds which is above the threshold of 0.2 seconds"
+
+  - alert: LowServiceUptime
+    expr: avg_over_time(up{job="social-feed-service"}[10m]) < 0.995
+    for: 10m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Low service uptime"
+      description: "Social feed service uptime is {{ $value }} which is below the threshold of 99.5%"
+
+  - alert: HighAPIErrorRate
+    expr: (sum(rate(feed_request_failures_total[5m])) / sum(rate(feed_requests_total[5m]))) > 0.005
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High API error rate"
+      description: "API error rate is {{ $value }} which is above the threshold of 0.5%"
+
+  - alert: DatabaseConnectionFailures
+    expr: rate(feed_database_connection_failures_total[5m]) > 1
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Database connection failures"
+      description: "Database connection failure rate is {{ $value }} which is above the threshold of 1 per minute"
+
+  - alert: HighModerationLatency
+    expr: moderation_decision_duration_seconds{quantile="0.95"} > 0.2
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High moderation latency"
+      description: "Moderation decision latency (p95) is {{ $value }} seconds which is above the threshold of 0.2 seconds"
+
+  - alert: LowFeedHydrationAccuracy
+    expr: feed_hydration_accuracy_rate < 0.999
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Low feed hydration accuracy"
+      description: "Feed hydration accuracy is {{ $value }} which is below the threshold of 99.9%"
+
+  - alert: LowTimelineConsistency
+    expr: timeline_consistency_rate < 0.999
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Low timeline consistency"
+      description: "Timeline consistency is {{ $value }} which is below the threshold of 99.9%"

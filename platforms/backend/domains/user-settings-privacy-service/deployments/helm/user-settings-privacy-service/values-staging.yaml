@@ -1,0 +1,61 @@
+# Staging environment values for user-settings-privacy-service
+
+# Deployment configuration
+replicaCount: 2
+
+# Image configuration
+image:
+  repository: nexliox/user-settings-privacy-service
+  tag: staging-latest
+  pullPolicy: Always
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 8080
+
+# Environment variables
+env:
+  NODE_ENV: production
+  PORT: "8080"
+  HOST: "0.0.0.0"
+  CORS_ORIGIN: "https://staging.nexliox.com"
+  JWT_EXPIRES_IN: "1h"
+
+# Database configuration (values would be injected from secrets in production)
+database:
+  url: "postgresql://user:password@postgres-staging:5432/user_settings_staging"
+  ssl: true
+
+# Redis configuration
+redis:
+  url: "redis://redis-staging:6379"
+
+# Kafka configuration
+kafka:
+  brokers: "kafka-staging:9092"
+  ssl: true
+
+# Resource limits and requests
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 250m
+    memory: 256Mi
+
+# Liveness and readiness probes
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 30
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 5

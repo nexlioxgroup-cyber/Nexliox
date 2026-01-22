@@ -1,0 +1,29 @@
+groups:
+  - name: recommendation-engine-alerts
+    rules:
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5..", job="recommendation-engine"}[5m]) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate in recommendation engine"
+          description: "The recommendation engine is experiencing a high error rate ({{ $value }}%)"
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="recommendation-engine"}[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High latency in recommendation engine"
+          description: "The recommendation engine is experiencing high latency ({{ $value }}s)"
+
+      - alert: LowRecommendationQuality
+        expr: recommendation_confidence_score_avg{job="recommendation-engine"} < 0.5
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low recommendation quality"
+          description: "The average recommendation confidence score is below threshold ({{ $value }})"

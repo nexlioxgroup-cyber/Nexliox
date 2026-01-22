@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-settings-privacy-service
+  labels:
+    app: user-settings-privacy-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-settings-privacy-service
+  template:
+    metadata:
+      labels:
+        app: user-settings-privacy-service
+    spec:
+      containers:
+      - name: user-settings-privacy-service
+        image: user-settings-privacy-service:latest
+        ports:
+        - containerPort: 3000
+        envFrom:
+        - configMapRef:
+            name: user-settings-privacy-service-config
+        - secretRef:
+            name: user-settings-privacy-service-secrets
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"

@@ -1,0 +1,38 @@
+{
+  "name": "@nexliox/platform",
+  "version": "1.0.0",
+  "description": "Platform services for Nexliox",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@fastify/cors": "^8.5.0",
+    "@fastify/helmet": "^13.0.2",
+    "@fastify/jwt": "^7.2.3",
+    "@fastify/rate-limit": "^8.1.1",
+    "@nexliox/logger": "file:../packages/logger",
+    "@opentelemetry/api": "^1.9.0",
+    "@opentelemetry/exporter-jaeger": "^2.2.0",
+    "@opentelemetry/exporter-prometheus": "^0.24.1-alpha.9",
+    "@opentelemetry/resources": "^1.28.0",
+    "@opentelemetry/sdk-metrics": "^1.28.0",
+    "@opentelemetry/sdk-node": "^0.24.0",
+    "@opentelemetry/sdk-trace-base": "^1.28.0",
+    "@opentelemetry/sdk-trace-node": "^1.28.0",
+    "@opentelemetry/semantic-conventions": "^1.28.0",
+    "fastify": "^4.24.2",
+    "node-vault": "^0.10.2",
+    "pg": "^8.11.3",
+    "redis": "^4.6.10",
+    "winston": "^3.11.0",
+    "winston-loki": "^6.0.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.27",
+    "@types/pg": "^8.10.7",
+    "@types/pino": "^7.0.4",
+    "typescript": "^5.2.2"
+  }
+}

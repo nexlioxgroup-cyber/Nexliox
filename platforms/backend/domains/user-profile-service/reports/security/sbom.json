@@ -1,0 +1,72 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.4",
+  "serialNumber": "urn:uuid:user-profile-service-sbom-20251209",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2025-12-09T14:30:00Z",
+    "tools": [
+      {
+        "vendor": "Nexliox",
+        "name": "User Profile Service SBOM Generator",
+        "version": "1.0.0"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "name": "user-profile-service",
+      "version": "1.0.0",
+      "purl": "pkg:npm/@nexliox/user-profile-service@1.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "fastify",
+      "version": "4.24.2",
+      "purl": "pkg:npm/fastify@4.24.2"
+    },
+    {
+      "type": "library",
+      "name": "jsonwebtoken",
+      "version": "9.0.0",
+      "purl": "pkg:npm/jsonwebtoken@9.0.0"
+    },
+    {
+      "type": "library",
+      "name": "pg",
+      "version": "8.11.3",
+      "purl": "pkg:npm/pg@8.11.3"
+    },
+    {
+      "type": "library",
+      "name": "redis",
+      "version": "4.6.10",
+      "purl": "pkg:npm/redis@4.6.10"
+    },
+    {
+      "type": "library",
+      "name": "joi",
+      "version": "17.11.0",
+      "purl": "pkg:npm/joi@17.11.0"
+    },
+    {
+      "type": "library",
+      "name": "kafkajs",
+      "version": "2.2.4",
+      "purl": "pkg:npm/kafkajs@2.2.4"
+    },
+    {
+      "type": "library",
+      "name": "uuid",
+      "version": "9.0.1",
+      "purl": "pkg:npm/uuid@9.0.1"
+    },
+    {
+      "type": "library",
+      "name": "axios",
+      "version": "1.13.1",
+      "purl": "pkg:npm/axios@1.13.1"
+    }
+  ]
+}

@@ -1,0 +1,655 @@
+openapi: 3.1.0
+info:
+  title: Payments Orchestration API
+  description: Tokenized payment processing, ledger, refunds, and payouts for Nexliox
+  version: 1.0.0
+  contact:
+    name: Nexliox Engineering
+    email: engineering@nexliox.com
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: https://payments-orchestration.nexliox.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the Payments Orchestration service
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: payments-orchestration
+
+  /payments/intent:
+    post:
+      summary: Create payment intent
+      description: Create a new payment intent for processing a payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: integer
+                  description: Amount in smallest currency unit (e.g., cents for USD)
+                currency:
+                  type: string
+                  description: Three-letter currency code
+                payerId:
+                  type: string
+                  description: ID of the user making the payment
+                methodToken:
+                  type: string
+                  description: Tokenized payment method
+              required:
+                - amount
+                - currency
+                - payerId
+                - methodToken
+      responses:
+        '201':
+          description: Payment intent created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntent'
+        '500':
+          description: Internal server error
+
+  /payments/capture:
+    post:
+      summary: Capture payment intent
+      description: Capture a previously authorized payment intent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paymentIntentId:
+                  type: string
+                  description: ID of the payment intent to capture
+              required:
+                - paymentIntentId
+      responses:
+        '200':
+          description: Payment intent captured successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntent'
+        '500':
+          description: Internal server error
+
+  /payments/refund:
+    post:
+      summary: Refund payment
+      description: Refund a payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paymentIntentId:
+                  type: string
+                  description: ID of the payment intent to refund
+                amount:
+                  type: integer
+                  description: Amount to refund in smallest currency unit
+                reason:
+                  type: string
+                  description: Reason for the refund
+              required:
+                - paymentIntentId
+                - amount
+      responses:
+        '200':
+          description: Payment refunded successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+                  amount:
+                    type: integer
+                  currency:
+                    type: string
+        '500':
+          description: Internal server error
+
+  /payouts/initiate:
+    post:
+      summary: Initiate payout
+      description: Initiate a new payout to a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  description: ID of the user to payout
+                amount:
+                  type: integer
+                  description: Amount to payout in smallest currency unit
+                currency:
+                  type: string
+                  description: Three-letter currency code
+              required:
+                - userId
+                - amount
+                - currency
+      responses:
+        '201':
+          description: Payout initiated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payout'
+        '500':
+          description: Internal server error
+
+  /ledger:
+    get:
+      summary: Get user ledger
+      description: Retrieve ledger entries and balance for a user
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ledger retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LedgerEntry'
+                  balance:
+                    type: integer
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /ledger/reconcile:
+    post:
+      summary: Reconcile ledger
+      description: Reconcile the ledger with external systems
+      responses:
+        '200':
+          description: Ledger reconciliation initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  status:
+                    type: string
+        '500':
+          description: Internal server error
+
+  /ledger/integrity:
+    post:
+      summary: Verify ledger integrity
+      description: Verify the cryptographic integrity of a user's ledger entries
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  description: ID of the user whose ledger to verify
+              required:
+                - userId
+      responses:
+        '200':
+          description: Ledger integrity verification completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isValid:
+                    type: boolean
+                  compromisedEntries:
+                    type: array
+                    items:
+                      type: string
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /disputes:
+    post:
+      summary: Create dispute
+      description: Create a new dispute for a payment intent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paymentIntentId:
+                  type: string
+                  description: ID of the payment intent to dispute
+                reason:
+                  type: string
+                  description: Reason for the dispute
+                evidence:
+                  type: string
+                  description: Evidence supporting the dispute
+              required:
+                - paymentIntentId
+                - reason
+      responses:
+        '201':
+          description: Dispute created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
+        '500':
+          description: Internal server error
+
+  /disputes/advanced:
+    post:
+      summary: Create advanced dispute
+      description: Create a new advanced dispute with workflow tracking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paymentIntentId:
+                  type: string
+                  description: ID of the payment intent to dispute
+                reason:
+                  type: string
+                  description: Reason for the dispute
+                evidence:
+                  type: string
+                  description: Evidence supporting the dispute
+              required:
+                - paymentIntentId
+                - reason
+      responses:
+        '201':
+          description: Advanced dispute created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdvancedDispute'
+        '500':
+          description: Internal server error
+
+  /disputes/{disputeId}/evidence:
+    post:
+      summary: Submit evidence for dispute
+      description: Submit evidence for an existing dispute
+      parameters:
+        - name: disputeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  description: Type of evidence
+                url:
+                  type: string
+                  description: URL to evidence document
+                description:
+                  type: string
+                  description: Description of the evidence
+              required:
+                - type
+                - url
+      responses:
+        '200':
+          description: Evidence submitted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdvancedDispute'
+        '404':
+          description: Dispute not found
+        '500':
+          description: Internal server error
+
+  /disputes/{disputeId}/workflow:
+    post:
+      summary: Start dispute resolution workflow
+      description: Start a resolution workflow for an advanced dispute
+      parameters:
+        - name: disputeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workflowType:
+                  type: string
+                  description: Type of workflow to start
+              required:
+                - workflowType
+      responses:
+        '200':
+          description: Workflow started successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisputeResolutionWorkflow'
+        '404':
+          description: Dispute not found
+        '500':
+          description: Internal server error
+
+  /chargebacks:
+    post:
+      summary: Create chargeback
+      description: Create a new chargeback record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paymentIntentId:
+                  type: string
+                  description: ID of the payment intent for the chargeback
+                reason:
+                  type: string
+                  description: Reason for the chargeback
+                amount:
+                  type: integer
+                  description: Amount of the chargeback
+              required:
+                - paymentIntentId
+                - reason
+                - amount
+      responses:
+        '201':
+          description: Chargeback created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chargeback'
+        '500':
+          description: Internal server error
+
+  /chargebacks/monitor:
+    get:
+      summary: Monitor chargeback rates
+      description: Monitor chargeback rates for users
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: threshold
+          in: query
+          required: false
+          schema:
+            type: number
+            format: float
+            default: 0.01
+      responses:
+        '200':
+          description: Chargeback monitoring results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usersAtRisk:
+                    type: array
+                    items:
+                      type: string
+                  overallRate:
+                    type: number
+                    format: float
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+    PaymentIntent:
+      type: object
+      properties:
+        id:
+          type: string
+        methodToken:
+          type: string
+        payerId:
+          type: string
+        amount:
+          type: integer
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [pending, authorized, captured, failed, cancelled]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    LedgerEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        type:
+          type: string
+          enum: [debit, credit]
+        amount:
+          type: integer
+        balanceAfter:
+          type: integer
+        idempotencyToken:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        hash:
+          type: string
+        previousHash:
+          type: string
+
+    Payout:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        payoutRef:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, completed, failed, cancelled]
+        scheduledAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        amount:
+          type: integer
+        currency:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Dispute:
+      type: object
+      properties:
+        id:
+          type: string
+        paymentIntentId:
+          type: string
+        status:
+          type: string
+          enum: [pending, won, lost, resolved]
+        reason:
+          type: string
+        resolution:
+          type: string
+        evidence:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AdvancedDispute:
+      type: object
+      properties:
+        id:
+          type: string
+        paymentIntentId:
+          type: string
+        status:
+          type: string
+          enum: [pending, in_review, evidence_submitted, resolved, escalated, cancelled]
+        reason:
+          type: string
+        resolution:
+          type: string
+        evidenceIds:
+          type: array
+          items:
+            type: string
+        workflowId:
+          type: string
+        mediationNotes:
+          type: string
+        escalationLevel:
+          type: integer
+        priority:
+          type: string
+          enum: [low, medium, high, critical]
+        estimatedResolutionDate:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    DisputeResolutionWorkflow:
+      type: object
+      properties:
+        id:
+          type: string
+        disputeId:
+          type: string
+        type:
+          type: string
+        status:
+          type: string
+          enum: [pending, in_progress, completed, cancelled]
+        currentStep:
+          type: integer
+        totalSteps:
+          type: integer
+        notes:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Chargeback:
+      type: object
+      properties:
+        id:
+          type: string
+        paymentIntentId:
+          type: string
+        userId:
+          type: string
+        reason:
+          type: string
+        status:
+          type: string
+          enum: [pending, won, lost, resolved]
+        amount:
+          type: integer
+        currency:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time

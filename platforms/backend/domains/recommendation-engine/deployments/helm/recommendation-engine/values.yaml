@@ -1,0 +1,58 @@
+# Default values for recommendation-engine
+
+# Deployment configuration
+replicaCount: 1
+
+# Image configuration
+image:
+  repository: nexliox/recommendation-engine
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 3000
+
+# Environment variables
+env:
+  PORT: "3000"
+  SERVICE_NAME: "recommendation-engine"
+  LOG_LEVEL: "info"
+
+# Database configuration
+database:
+  url: "postgresql://username:password@postgres:5432/recommendation_engine"
+
+# Redis configuration
+redis:
+  url: "redis://redis:6379"
+
+# Secrets
+secrets:
+  jwtSecret: "recommendation_engine_jwt_secret"
+
+# Resource limits
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 250m
+    memory: 256Mi
+
+# Autoscaling
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}

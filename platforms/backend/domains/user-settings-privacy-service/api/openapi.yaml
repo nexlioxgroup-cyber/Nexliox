@@ -1,0 +1,464 @@
+openapi: 3.1.0
+info:
+  title: User Settings & Privacy Service API
+  description: API for managing user settings and privacy controls
+  version: 1.0.0
+  contact:
+    name: Nexliox Engineering Team
+    email: engineering@nexliox.com
+
+servers:
+  - url: http://localhost:8080
+    description: Development server
+  - url: https://api.nexliox.com
+    description: Production server
+
+tags:
+  - name: Settings
+    description: User settings management
+  - name: Privacy
+    description: Privacy controls and preferences
+  - name: DSR
+    description: Data Subject Requests (export, delete, correct)
+  - name: OAuth
+    description: Connected accounts management
+  - name: FeatureFlags
+    description: Per-user feature flags
+  - name: Health
+    description: Health check endpoints
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Health check endpoint
+      description: Returns the health status of the service
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: user-settings-privacy-service
+        '500':
+          description: Service is unhealthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    type: integer
+
+  /settings:
+    get:
+      tags:
+        - Settings
+      summary: Get user settings
+      description: Retrieve current user settings and privacy preferences
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User settings retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSettings'
+        '401':
+          description: Unauthorized
+        '404':
+          description: User settings not found
+        '500':
+          description: Internal server error
+
+    put:
+      tags:
+        - Settings
+      summary: Update user settings
+      description: Update user settings and privacy preferences
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserSettingsUpdate'
+      responses:
+        '200':
+          description: User settings updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSettings'
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /settings/dsr/export:
+    post:
+      tags:
+        - DSR
+      summary: Request data export
+      description: Request export of user data
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scope:
+                  type: string
+                  description: Scope of data to export
+                delivery_address:
+                  type: string
+                  description: Optional delivery address for export
+      responses:
+        '202':
+          description: Export request accepted
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /settings/dsr/delete:
+    post:
+      tags:
+        - DSR
+      summary: Request data deletion
+      description: Request deletion of user data
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scope:
+                  type: string
+                  description: Scope of data to delete
+                verification:
+                  type: string
+                  description: Verification token
+      responses:
+        '202':
+          description: Deletion request accepted
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /settings/dsr/correct:
+    post:
+      tags:
+        - DSR
+      summary: Request data correction
+      description: Request correction of user data
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scope:
+                  type: string
+                  description: Scope of data to correct
+                corrections:
+                  type: object
+                  description: Corrections to apply
+      responses:
+        '202':
+          description: Correction request accepted
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /settings/oauth/link:
+    post:
+      tags:
+        - OAuth
+      summary: Link connected account
+      description: Link a connected OAuth account
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  description: OAuth provider (Google, Apple, Facebook)
+                oauth_token:
+                  type: string
+                  description: OAuth token
+                consent_ts:
+                  type: string
+                  format: date-time
+                  description: Consent timestamp
+      responses:
+        '200':
+          description: Account linked successfully
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /settings/oauth/unlink:
+    post:
+      tags:
+        - OAuth
+      summary: Unlink connected account
+      description: Unlink a connected OAuth account
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  description: OAuth provider to unlink
+      responses:
+        '200':
+          description: Account unlinked successfully
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+    /settings/dsr/deletion-verification:
+      post:
+        tags:
+          - DSR
+        summary: Request a one-time deletion verification token
+        security:
+          - bearerAuth: []
+        responses:
+          '200':
+            description: Token generated (dev-only; in production send via email/SMS)
+
+    /settings/dsr/export/{id}/download-token:
+      post:
+        tags:
+          - DSR
+        summary: Generate a one-time download token for an export package
+        security:
+          - bearerAuth: []
+        parameters:
+          - name: id
+            in: path
+            required: true
+            schema:
+              type: string
+        responses:
+          '200':
+            description: Token generated
+
+    /settings/dsr/export/download:
+      get:
+        tags:
+          - DSR
+        summary: Download an export package using a one-time token
+        parameters:
+          - name: token
+            in: query
+            required: true
+            schema:
+              type: string
+        responses:
+          '200':
+            description: Returns the export file
+          '400':
+            description: Invalid or expired token
+
+  /settings/dsr/auto-export/schedule:
+    post:
+      tags:
+        - DSR
+      summary: Schedule auto-export for the authenticated user
+      description: |
+        Schedule automatic weekly data exports for the user. User must have 
+        auto_export_enabled feature flag set to true.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                frequency:
+                  type: string
+                  enum: [weekly, monthly, quarterly]
+                  description: Export frequency
+                day:
+                  type: integer
+                  description: Day of week (0-6) or day of month (1-31)
+                hour:
+                  type: integer
+                  description: Hour of day (0-23)
+              example:
+                frequency: monthly
+                day: 15
+                hour: 3
+      responses:
+        '200':
+          description: Auto-export scheduled successfully
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+        '403':
+          description: Feature not enabled
+        '500':
+          description: Internal server error
+
+  /settings/dsr/auto-export/process:
+    post:
+      tags:
+        - DSR
+      summary: Process scheduled auto-exports
+      description: |
+        Process all scheduled auto-export requests that are due. This endpoint 
+        is typically called by a background job or cron scheduler.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Auto-exports processed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  processed:
+                    type: integer
+                    description: Number of auto-exports processed
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    UserSettings:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        privacy:
+          type: object
+          description: Privacy settings
+        notifications:
+          type: object
+          description: Notification preferences
+        ad_prefs:
+          type: object
+          description: Ad personalization preferences
+        feature_flags:
+          type: object
+          description: Per-user feature flags
+        connected_accounts:
+          type: object
+          description: Connected OAuth accounts
+        consent_timestamps:
+          type: object
+          description: Consent timestamps
+        updated_at:
+          type: string
+          format: date-time
+
+    UserSettingsUpdate:
+      type: object
+      properties:
+        privacy:
+          type: object
+          description: Privacy settings
+        notifications:
+          type: object
+          description: Notification preferences
+        ad_prefs:
+          type: object
+          description: Ad personalization preferences
+        feature_flags:
+          type: object
+          description: Per-user feature flags
+
+    ConnectedAccount:
+      type: object
+      properties:
+        provider:
+          type: string
+          description: OAuth provider name
+        account_id:
+          type: string
+          description: Provider account ID
+        expires_at:
+          type: string
+          format: date-time
+          description: Token expiration time
+        connected_at:
+          type: string
+          format: date-time
+          description: Account connection time
+        last_verified:
+          type: string
+          format: date-time
+          description: Last verification time
+        requires_reauth:
+          type: boolean
+          description: Whether re-authentication is required
+        scopes:
+          type: array
+          items:
+            type: string
+          description: OAuth scopes granted

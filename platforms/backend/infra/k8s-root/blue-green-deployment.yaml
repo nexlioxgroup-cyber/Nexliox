@@ -1,0 +1,146 @@
+# Blue/Green Deployment Strategy for Nexliox Services
+# This file demonstrates the blue/green deployment pattern for the User Profile Service
+# The same pattern can be applied to other services
+
+# Blue deployment (current production)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-profile-blue
+  labels:
+    app: user-profile
+    version: blue
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: user-profile
+      version: blue
+  template:
+    metadata:
+      labels:
+        app: user-profile
+        version: blue
+    spec:
+      containers:
+      - name: user-profile
+        image: nexliox/user-profile:blue
+        ports:
+        - containerPort: 3002
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: DEPLOYMENT_COLOR
+          value: "blue"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3002
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3002
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 3000
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+
+---
+# Green deployment (new version)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-profile-green
+  labels:
+    app: user-profile
+    version: green
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: user-profile
+      version: green
+  template:
+    metadata:
+      labels:
+        app: user-profile
+        version: green
+    spec:
+      containers:
+      - name: user-profile
+        image: nexliox/user-profile:green
+        ports:
+        - containerPort: 3002
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: DEPLOYMENT_COLOR
+          value: "green"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3002
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3002
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 3000
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+
+---
+# Service pointing to blue deployment (initial state)
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-profile
+spec:
+  selector:
+    app: user-profile
+    version: blue  # Initially points to blue
+  ports:
+  - port: 80
+    targetPort: 3002
+  type: ClusterIP
+
+---
+# Example of switching to green deployment
+# To switch traffic from blue to green, patch the service:
+# kubectl patch service user-profile -p '{"spec":{"selector":{"version":"green"}}}'
+
+# Example of rollback to blue deployment
+# To switch traffic back to blue, patch the service:
+# kubectl patch service user-profile -p '{"spec":{"selector":{"version":"blue"}}}'

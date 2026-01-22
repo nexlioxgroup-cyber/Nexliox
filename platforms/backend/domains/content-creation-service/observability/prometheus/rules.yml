@@ -1,0 +1,29 @@
+groups:
+- name: content-creation-service.rules
+  rules:
+  - alert: HighErrorRate
+    expr: rate(http_requests_total{job="content-creation-service", status=~"5.."}[5m]) > 0.05
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High error rate for content creation service"
+      description: "The content creation service has been returning errors for more than 5% of requests for the last 10 minutes."
+
+  - alert: HighLatency
+    expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job="content-creation-service"}[5m])) by (le)) > 1
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High latency for content creation service"
+      description: "The content creation service has been responding slowly, with 95th percentile latency exceeding 1 second for the last 5 minutes."
+
+  - alert: ServiceDown
+    expr: up{job="content-creation-service"} == 0
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Content creation service is down"
+      description: "The content creation service has been down for more than 2 minutes."

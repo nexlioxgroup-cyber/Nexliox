@@ -1,0 +1,42 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.4",
+  "serialNumber": "urn:uuid:3e67c6e0-4cba-434c-9d3a-1f8e8d8c8f8e",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2025-12-14T06:08:25Z",
+    "tools": [
+      {
+        "vendor": "CycloneDX",
+        "name": "Node.js Generator",
+        "version": "1.0.0"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "name": "creator-studio-analytics-service",
+      "version": "1.0.0",
+      "purl": "pkg:npm/@nexliox/creator-studio-analytics-service@1.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "sequelize",
+      "version": "6.33.0",
+      "purl": "pkg:npm/sequelize@6.33.0"
+    },
+    {
+      "type": "library",
+      "name": "moment",
+      "version": "2.29.4",
+      "purl": "pkg:npm/moment@2.29.4"
+    },
+    {
+      "type": "library",
+      "name": "chart.js",
+      "version": "4.4.0",
+      "purl": "pkg:npm/chart.js@4.4.0"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: content-creation-service
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: content-creation-service
+  mtls:
+    mode: STRICT

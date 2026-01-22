@@ -1,0 +1,11 @@
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: help-support-service
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: help-support-service
+  mtls:
+    mode: STRICT

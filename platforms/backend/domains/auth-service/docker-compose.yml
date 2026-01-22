@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  auth-service:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXLIOX_ENV=production
+      - NEXLIOX_AUTH_PORT=3000
+      - NEXLIOX_AUTH_DB_HOST=postgres
+      - NEXLIOX_AUTH_DB_PORT=5432
+      - NEXLIOX_AUTH_DB_NAME=auth
+      - NEXLIOX_AUTH_DB_USER=postgres
+      - NEXLIOX_AUTH_DB_PASSWORD_REF=vault:secret/data/auth/db#password
+      - NEXLIOX_AUTH_REDIS_URL=redis://redis:6379
+      - NEXLIOX_AUTH_REDIS_PASSWORD_REF=vault:secret/data/auth/redis#password
+      - NEXLIOX_AUTH_JWT_ALG=RS256
+      - NEXLIOX_AUTH_JWT_PRIVATE_KEY_REF=vault:secret/data/auth/jwt#private_key
+      - NEXLIOX_AUTH_KAFKA_BROKERS=kafka:9092
+      - NEXLIOX_AUTH_KAFKA_USERNAME_REF=vault:secret/data/auth/kafka#username
+      - NEXLIOX_AUTH_KAFKA_PASSWORD_REF=vault:secret/data/auth/kafka#password
+      - NEXLIOX_AUTH_TWILIO_ACCOUNT_SID_REF=vault:secret/data/auth/twilio#account_sid
+      - NEXLIOX_AUTH_TWILIO_AUTH_TOKEN_REF=vault:secret/data/auth/twilio#auth_token
+      - NEXLIOX_AUTH_GOOGLE_CLIENT_SECRET_REF=vault:secret/data/auth/oauth#google_client_secret
+      - NEXLIOX_AUTH_FACEBOOK_CLIENT_SECRET_REF=vault:secret/data/auth/oauth#facebook_client_secret
+      - NEXLIOX_AUTH_ENCRYPTION_KEY_REF=vault:secret/data/auth/encryption#key
+      - VAULT_ADDR=https://vault.nexliox.com
+      - VAULT_TOKEN_REF=vault:secret/data/auth/vault#token
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - auth-network
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=auth
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - auth-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - auth-network
+
+volumes:
+  postgres_data:
+
+networks:
+  auth-network:
+    driver: bridge

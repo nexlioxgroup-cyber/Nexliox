@@ -1,0 +1,442 @@
+version: '3.8'
+
+services:
+  # Authentication Service
+  auth-service:
+    build:
+      context: .
+      dockerfile: domains/auth-service/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/auth_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # User Profile Service
+  user-profile-service:
+    build:
+      context: .
+      dockerfile: domains/user-profile-service/Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/profile_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Social Feed Service
+  social-feed-service:
+    build:
+      context: .
+      dockerfile: domains/social-feed-service/Dockerfile
+    ports:
+      - "3002:3002"
+    environment:
+      - NODE_ENV=development
+      - PORT=3002
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/feed_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Video Service
+  video-service:
+    build:
+      context: .
+      dockerfile: domains/video-service/Dockerfile
+    ports:
+      - "3003:3003"
+    environment:
+      - NODE_ENV=development
+      - PORT=3003
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/video_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Chat Calls Service
+  chat-calls-service:
+    build:
+      context: .
+      dockerfile: domains/chat-calls-service/Dockerfile
+    ports:
+      - "3004:3004"
+    environment:
+      - NODE_ENV=development
+      - PORT=3004
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/chat_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Community Live Service
+  community-live-service:
+    build:
+      context: .
+      dockerfile: domains/community-live-service/Dockerfile
+    ports:
+      - "3005:3005"
+    environment:
+      - NODE_ENV=development
+      - PORT=3005
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/community_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Content Creation Service
+  content-creation-service:
+    build:
+      context: .
+      dockerfile: domains/content-creation-service/Dockerfile
+    ports:
+      - "3006:3006"
+    environment:
+      - NODE_ENV=development
+      - PORT=3006
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/content_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Creator Studio Analytics Service
+  creator-studio-analytics-service:
+    build:
+      context: .
+      dockerfile: domains/creator-studio-analytics-service/Dockerfile
+    ports:
+      - "3007:3007"
+    environment:
+      - NODE_ENV=development
+      - PORT=3007
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/analytics_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Ecommerce Service
+  ecommerce-service:
+    build:
+      context: .
+      dockerfile: domains/ecommerce-service/Dockerfile
+    ports:
+      - "3008:3008"
+    environment:
+      - NODE_ENV=development
+      - PORT=3008
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/ecommerce_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Events Scheduling Service
+  events-scheduling-service:
+    build:
+      context: .
+      dockerfile: domains/events-scheduling-service/Dockerfile
+    ports:
+      - "3009:3009"
+    environment:
+      - NODE_ENV=development
+      - PORT=3009
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/events_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Help Support Service
+  help-support-service:
+    build:
+      context: .
+      dockerfile: domains/help-support-service/Dockerfile
+    ports:
+      - "3010:3010"
+    environment:
+      - NODE_ENV=development
+      - PORT=3010
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/help_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Knowledge QA Service
+  knowledge-qa-service:
+    build:
+      context: .
+      dockerfile: domains/knowledge-qa-service/Dockerfile
+    ports:
+      - "3011:3011"
+    environment:
+      - NODE_ENV=development
+      - PORT=3011
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/knowledge_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Monetization Ads Service
+  monetization-ads-service:
+    build:
+      context: .
+      dockerfile: domains/monetization-ads-service/Dockerfile
+    ports:
+      - "3012:3012"
+    environment:
+      - NODE_ENV=development
+      - PORT=3012
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/monetization_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Payments Orchestration Service
+  payments-orchestration-service:
+    build:
+      context: .
+      dockerfile: domains/payments-orchestration-service/Dockerfile
+    ports:
+      - "3013:3013"
+    environment:
+      - NODE_ENV=development
+      - PORT=3013
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/payments_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Recommendation Engine
+  recommendation-engine:
+    build:
+      context: .
+      dockerfile: domains/recommendation-engine/Dockerfile
+    ports:
+      - "3014:3014"
+    environment:
+      - NODE_ENV=development
+      - PORT=3014
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/recommendations_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Search Discovery Service
+  search-discovery-service:
+    build:
+      context: .
+      dockerfile: domains/search-discovery-service/Dockerfile
+    ports:
+      - "3015:3015"
+    environment:
+      - NODE_ENV=development
+      - PORT=3015
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/search_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Social Graph Service
+  social-graph-service:
+    build:
+      context: .
+      dockerfile: domains/social-graph-service/Dockerfile
+    ports:
+      - "3016:3016"
+    environment:
+      - NODE_ENV=development
+      - PORT=3016
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/graph_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # Story Status Service
+  story-status-service:
+    build:
+      context: .
+      dockerfile: domains/story-status-service/Dockerfile
+    ports:
+      - "3017:3017"
+    environment:
+      - NODE_ENV=development
+      - PORT=3017
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/stories_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # User Notification Service
+  user-notification-service:
+    build:
+      context: .
+      dockerfile: domains/user-notification-service/Dockerfile
+    ports:
+      - "3018:3018"
+    environment:
+      - NODE_ENV=development
+      - PORT=3018
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/notifications_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # User Settings Privacy Service
+  user-settings-privacy-service:
+    build:
+      context: .
+      dockerfile: domains/user-settings-privacy-service/Dockerfile
+    ports:
+      - "3019:3019"
+    environment:
+      - NODE_ENV=development
+      - PORT=3019
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/settings_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # AI Gateway
+  ai-gateway:
+    build:
+      context: .
+      dockerfile: domains/ai-gateway/Dockerfile
+    ports:
+      - "3020:3020"
+    environment:
+      - NODE_ENV=development
+      - PORT=3020
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/ai_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nexliox-network
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=nexliox
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - nexliox-network
+
+  # Redis
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    networks:
+      - nexliox-network
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - auth-service
+      - user-profile-service
+      - social-feed-service
+      - video-service
+      - chat-calls-service
+      - community-live-service
+      - content-creation-service
+      - creator-studio-analytics-service
+      - ecommerce-service
+      - events-scheduling-service
+      - help-support-service
+      - knowledge-qa-service
+      - monetization-ads-service
+      - payments-orchestration-service
+      - recommendation-engine
+      - search-discovery-service
+      - social-graph-service
+      - story-status-service
+      - user-notification-service
+      - user-settings-privacy-service
+      - ai-gateway
+    networks:
+      - nexliox-network
+
+networks:
+  nexliox-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

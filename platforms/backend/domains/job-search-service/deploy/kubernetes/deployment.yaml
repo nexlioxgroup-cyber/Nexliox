@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: job-search-service
+  labels:
+    app: job-search-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: job-search-service
+  template:
+    metadata:
+      labels:
+        app: job-search-service
+    spec:
+      containers:
+      - name: job-search-service
+        image: nexliox/job-search-service:latest
+        ports:
+        - containerPort: 3000
+        env:
+        - name: NEXLIOX_JOB_SEARCH_PORT
+          value: "3000"
+        - name: NEXLIOX_JOB_SEARCH_HOST
+          value: "0.0.0.0"
+        - name: NEXLIOX_JOB_SEARCH_CORS_ORIGIN
+          value: "*"
+        - name: NEXLIOX_JOB_SEARCH_DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: job-search-secrets
+              key: database-url
+        - name: NEXLIOX_JOB_SEARCH_REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: job-search-secrets
+              key: redis-url
+        - name: NEXLIOX_JOB_SEARCH_JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: job-search-secrets
+              key: jwt-secret
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"

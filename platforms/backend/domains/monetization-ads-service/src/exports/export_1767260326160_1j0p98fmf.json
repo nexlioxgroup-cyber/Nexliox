@@ -1,0 +1,41 @@
+{
+  "userId": "user-1",
+  "exportRequestId": "export_1767260326160_1j0p98fmf",
+  "exportDate": "2026-01-01T09:38:46.161Z",
+  "impressions": [
+    {
+      "id": "imp-1",
+      "auctionId": "auction-1",
+      "campaignId": "campaign-1",
+      "creativeId": "creative-1",
+      "adPlacementId": "placement-1",
+      "viewabilityScore": 0.75,
+      "timeInView": 5,
+      "timestamp": "2026-01-01T09:38:46.160Z"
+    }
+  ],
+  "clicks": [
+    {
+      "id": "click-1",
+      "impressionId": "imp-1",
+      "auctionId": "auction-1",
+      "campaignId": "campaign-1",
+      "creativeId": "creative-1",
+      "adPlacementId": "placement-1",
+      "timestamp": "2026-01-01T09:38:46.160Z"
+    }
+  ],
+  "campaigns": [
+    {
+      "id": "campaign-1",
+      "name": "Test Campaign",
+      "type": "display",
+      "status": "active",
+      "budget": 1000,
+      "billingType": "cpm",
+      "bidAmount": 2.5,
+      "startDate": "2026-01-01T09:38:46.160Z",
+      "endDate": "2026-01-01T09:38:46.160Z"
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+---
+# AuthorizationPolicy for Social Feed Service
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: social-feed-authz
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: social-feed-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/nexliox/sa/api-gateway"
+              - "cluster.local/ns/nexliox/sa/user-notification-service"
+              - "cluster.local/ns/nexliox/sa/recommendation-engine"
+      to:
+        - operation:
+            methods: ["GET", "POST"]
+---
+# AuthorizationPolicy for Social Graph Service
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: social-graph-authz
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: social-graph-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/nexliox/sa/api-gateway"
+              - "cluster.local/ns/nexliox/sa/social-feed-service"
+              - "cluster.local/ns/nexliox/sa/user-profile-service"
+              - "cluster.local/ns/nexliox/sa/recommendation-engine"
+      to:
+        - operation:
+            methods: ["GET", "POST", "PUT"]
+---
+# AuthorizationPolicy for Video Service
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: video-service-authz
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: video-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/nexliox/sa/api-gateway"
+              - "cluster.local/ns/nexliox/sa/content-creation-service"
+              - "cluster.local/ns/nexliox/sa/story-status-service"
+      to:
+        - operation:
+            methods: ["GET", "POST", "PUT", "DELETE"]
+---
+# AuthorizationPolicy for Search Discovery Service
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: search-discovery-authz
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: search-discovery-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/nexliox/sa/api-gateway"
+              - "cluster.local/ns/nexliox/sa/social-feed-service"
+              - "cluster.local/ns/nexliox/sa/recommendation-engine"
+      to:
+        - operation:
+            methods: ["GET", "POST"]
+---
+# AuthorizationPolicy for Recommendation Engine
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: recommendation-engine-authz
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: recommendation-engine
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/nexliox/sa/api-gateway"
+              - "cluster.local/ns/nexliox/sa/social-feed-service"
+              - "cluster.local/ns/nexliox/sa/ecommerce-service"
+              - "cluster.local/ns/nexliox/sa/search-discovery-service"
+      to:
+        - operation:
+            methods: ["GET", "POST"]
+---
+# AuthorizationPolicy for Content Creation Service
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: content-creation-authz
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: content-creation-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/nexliox/sa/api-gateway"
+              - "cluster.local/ns/nexliox/sa/video-service"
+              - "cluster.local/ns/nexliox/sa/story-status-service"
+      to:
+        - operation:
+            methods: ["GET", "POST", "PUT", "DELETE"]
+---
+# AuthorizationPolicy for Chat Calls Service
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: chat-calls-authz
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: chat-calls-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/nexliox/sa/api-gateway"
+              - "cluster.local/ns/nexliox/sa/user-notification-service"
+              - "cluster.local/ns/nexliox/sa/social-graph-service"
+      to:
+        - operation:
+            methods: ["GET", "POST", "PUT", "DELETE"]
+---
+# AuthorizationPolicy for Ecommerce Service
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: ecommerce-authz
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: ecommerce-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/nexliox/sa/api-gateway"
+              - "cluster.local/ns/nexliox/sa/payments-orchestration-service"
+              - "cluster.local/ns/nexliox/sa/recommendation-engine"
+              - "cluster.local/ns/nexliox/sa/user-notification-service"
+      to:
+        - operation:
+            methods: ["GET", "POST", "PUT", "DELETE"]
+---
+# AuthorizationPolicy for Payments Service
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: payments-authz
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: payments-orchestration-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/nexliox/sa/api-gateway"
+              - "cluster.local/ns/nexliox/sa/ecommerce-service"
+              - "cluster.local/ns/nexliox/sa/user-notification-service"
+      to:
+        - operation:
+            methods: ["GET", "POST"]

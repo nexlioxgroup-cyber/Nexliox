@@ -1,0 +1,36 @@
+# This is a sample CODEOWNERS file for the Nexliox platform
+# Assign default reviewers for different parts of the codebase
+
+# Root directory - platform-wide changes
+* @nexliox/admins
+
+# Backend services
+/platforms/backend/domains/* @nexliox/backend-team
+
+# Frontend apps
+/platforms/frontend/apps/* @nexliox/frontend-team
+
+# Frontend packages
+/platforms/frontend/packages/* @nexliox/frontend-team
+
+# Deployment configurations
+/deployment/ @nexliox/devops-team
+/deployment/helm/* @nexliox/devops-team
+/deployment/k8s/* @nexliox/devops-team
+/deployment/terraform/* @nexliox/devops-team
+
+# CI/CD configurations
+/.github/workflows/* @nexliox/devops-team
+/.githooks/* @nexliox/devops-team
+
+# Docker configurations
+/docker/* @nexliox/devops-team
+
+# Shared packages
+/packages/shared/* @nexliox/platform-team
+
+# SDK
+/packages/sdk/* @nexliox/platform-team
+
+# Scripts
+/scripts/* @nexliox/platform-team

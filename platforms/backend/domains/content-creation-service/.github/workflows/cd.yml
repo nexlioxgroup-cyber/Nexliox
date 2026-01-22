@@ -1,0 +1,121 @@
+name: CD
+
+on:
+  push:
+    branches:
+      - main
+      - production
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/content-creation-service
+
+jobs:
+  deploy-staging:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'latest'
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: 'latest'
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GKE_SA_KEY }}
+
+      - name: Get GKE credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ secrets.GKE_CLUSTER_NAME }}
+          location: ${{ secrets.GKE_CLUSTER_LOCATION }}
+
+      - name: Deploy to Staging
+        run: |
+          export IMAGE_TAG=${{ github.sha }}
+          echo "Deploying to staging with image tag: $IMAGE_TAG"
+          helm upgrade --install content-creation-service ./helm/content-creation-service \
+            --namespace staging \
+            --set image.repository=$REGISTRY/$IMAGE_NAME \
+            --set image.tag=$IMAGE_TAG \
+            --set replicaCount=2 \
+            --set env=staging \
+            --values ./helm/content-creation-service/values.yaml \
+            --timeout 10m
+
+      - name: Health Check
+        run: |
+          kubectl rollout status deployment/content-creation-service --namespace staging --timeout=300s
+          kubectl get pods -n staging
+
+  deploy-production:
+    if: github.ref == 'refs/heads/production'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'latest'
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: 'latest'
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GKE_SA_KEY }}
+
+      - name: Get GKE credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ secrets.GKE_CLUSTER_NAME }}
+          location: ${{ secrets.GKE_CLUSTER_LOCATION }}
+
+      - name: Deploy to Production
+        run: |
+          export IMAGE_TAG=${{ github.sha }}
+          echo "Deploying to production with image tag: $IMAGE_TAG"
+          helm upgrade --install content-creation-service ./helm/content-creation-service \
+            --namespace production \
+            --set image.repository=$REGISTRY/$IMAGE_NAME \
+            --set image.tag=$IMAGE_TAG \
+            --set replicaCount=3 \
+            --set env=production \
+            --values ./helm/content-creation-service/values-production.yaml \
+            --timeout 10m
+
+      - name: Health Check
+        run: |
+          kubectl rollout status deployment/content-creation-service --namespace production --timeout=300s
+          kubectl get pods -n production
+
+      - name: Rollback on Failure
+        if: failure()
+        run: |
+          echo "Initiating rollback procedure"
+          helm rollback content-creation-service --namespace production
+          kubectl rollout status deployment/content-creation-service --namespace production --timeout=300s

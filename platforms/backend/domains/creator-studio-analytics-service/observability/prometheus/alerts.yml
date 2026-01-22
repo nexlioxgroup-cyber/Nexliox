@@ -1,0 +1,110 @@
+groups:
+  - name: creator-studio-analytics-service
+    rules:
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: High error rate in creator studio analytics service
+          description: The error rate for the creator studio analytics service has been above 5% for the last 10 minutes.
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: High latency in creator studio analytics service
+          description: The 95th percentile latency for the creator studio analytics service has been above 500ms for the last 10 minutes.
+
+      - alert: LowAvailability
+        expr: up{job="creator-studio-analytics-service"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Creator studio analytics service is down
+          description: The creator studio analytics service has been down for the last 5 minutes.
+
+      - alert: HighCPUUsage
+        expr: rate(process_cpu_seconds_total[5m]) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: High CPU usage in creator studio analytics service
+          description: The CPU usage for the creator studio analytics service has been above 80% for the last 5 minutes.
+
+      - alert: HighMemoryUsage
+        expr: process_resident_memory_bytes / 1024 / 1024 > 500
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: High memory usage in creator studio analytics service
+          description: The memory usage for the creator studio analytics service has been above 500MB for the last 5 minutes.
+
+      - alert: DatabaseConnectionIssues
+        expr: pg_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Database connection issues
+          description: The database connection for the creator studio analytics service is down.
+
+      - alert: RedisConnectionIssues
+        expr: redis_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Redis connection issues
+          description: The Redis connection for the creator studio analytics service is down.
+
+      - alert: KafkaConnectionIssues
+        expr: kafka_brokers < 1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Kafka connection issues
+          description: The Kafka connection for the creator studio analytics service is down.
+
+      - alert: DashboardQuerySlow
+        expr: histogram_quantile(0.95, rate(creator_dashboard_query_latency_seconds_bucket[5m])) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Slow dashboard queries
+          description: The 95th percentile latency for dashboard queries has been above 500ms for the last 10 minutes.
+
+      - alert: AnalyticsIngestLow
+        expr: rate(creator_analytics_ingest_total[5m]) < 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Low analytics ingest rate
+          description: The analytics ingest rate for the creator studio analytics service has been below 1 event per minute for the last 10 minutes.
+
+      - alert: PayoutProcessingSlow
+        expr: histogram_quantile(0.95, rate(creator_payout_processing_time_seconds_bucket[5m])) > 30
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Slow payout processing
+          description: The 95th percentile latency for payout processing has been above 30 seconds for the last 10 minutes.
+
+      - alert: ScheduleExecutionFailed
+        expr: rate(creator_schedule_execution_success_total[5m]) / rate(creator_schedule_execution_total[5m]) < 0.95
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Schedule execution failures
+          description: The schedule execution success rate for the creator studio analytics service has been below 95% for the last 10 minutes.

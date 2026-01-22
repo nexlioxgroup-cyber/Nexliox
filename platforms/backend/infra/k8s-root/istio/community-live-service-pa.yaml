@@ -1,0 +1,11 @@
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: community-live-service
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: community-live-service
+  mtls:
+    mode: STRICT

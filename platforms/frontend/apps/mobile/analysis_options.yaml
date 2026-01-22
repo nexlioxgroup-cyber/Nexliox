@@ -1,0 +1,6 @@
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # Uncomment to disable a rule
+    # prefer_single_quotes: false

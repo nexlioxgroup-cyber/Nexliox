@@ -1,0 +1,11 @@
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: monetization-ads-service
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: monetization-ads-service
+  mtls:
+    mode: STRICT

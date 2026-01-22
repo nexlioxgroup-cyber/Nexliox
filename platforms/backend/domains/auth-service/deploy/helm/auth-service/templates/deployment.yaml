@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "auth-service.fullname" . }}
+  labels:
+    {{- include "auth-service.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "auth-service.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "auth-service.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "auth-service.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          env:
+            - name: NEXLIOX_ENV
+              value: {{ .Values.env.NEXLIOX_ENV | quote }}
+            - name: NEXLIOX_AUTH_PORT
+              value: {{ .Values.env.NEXLIOX_AUTH_PORT | quote }}
+            - name: NEXLIOX_AUTH_HOST
+              value: {{ .Values.env.NEXLIOX_AUTH_HOST | quote }}
+            - name: NEXLIOX_AUTH_CORS_ORIGIN
+              value: {{ .Values.env.NEXLIOX_AUTH_CORS_ORIGIN | quote }}
+            - name: NEXLIOX_AUTH_DB_HOST
+              value: {{ .Values.env.NEXLIOX_AUTH_DB_HOST | quote }}
+            - name: NEXLIOX_AUTH_DB_PORT
+              value: {{ .Values.env.NEXLIOX_AUTH_DB_PORT | quote }}
+            - name: NEXLIOX_AUTH_DB_NAME
+              value: {{ .Values.env.NEXLIOX_AUTH_DB_NAME | quote }}
+            - name: NEXLIOX_AUTH_DB_USER
+              value: {{ .Values.env.NEXLIOX_AUTH_DB_USER | quote }}
+            - name: NEXLIOX_AUTH_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "auth-service.fullname" . }}-secrets
+                  key: db-password
+            - name: NEXLIOX_AUTH_REDIS_URL
+              value: {{ .Values.env.NEXLIOX_AUTH_REDIS_URL | quote }}
+            - name: NEXLIOX_AUTH_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "auth-service.fullname" . }}-secrets
+                  key: jwt-secret
+            - name: TWILIO_ACCOUNT_SID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "auth-service.fullname" . }}-secrets
+                  key: twilio-account-sid
+            - name: TWILIO_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "auth-service.fullname" . }}-secrets
+                  key: twilio-auth-token
+            - name: NEXLIOX_AUTH_KAFKA_BROKERS
+              value: {{ .Values.env.NEXLIOX_AUTH_KAFKA_BROKERS | quote }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "auth-service.fullname" . }}
+          env:
+            - name: NEXLIOX_AUTH_LOG_LEVEL
+              value: {{ .Values.config.logLevel | quote }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

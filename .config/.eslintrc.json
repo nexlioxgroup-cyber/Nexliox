@@ -1,0 +1,27 @@
+{
+  "root": true,
+  "extends": ["eslint:recommended", "prettier"],
+  "parserOptions": {
+    "ecmaVersion": "latest",
+    "sourceType": "module"
+  },
+  "env": {
+    "node": true,
+    "es6": true
+  },
+  "ignorePatterns": ["dist", "build", "node_modules", "coverage"],
+  "overrides": [
+    {
+      "files": ["**/*.ts", "**/*.tsx"],
+      "parser": "@typescript-eslint/parser",
+      "extends": ["plugin:@typescript-eslint/recommended", "prettier"],
+      "plugins": ["@typescript-eslint"]
+    },
+    {
+      "files": ["platforms/frontend/**/*.{js,jsx,ts,tsx}"],
+      "env": {
+        "browser": true
+      }
+    }
+  ]
+}

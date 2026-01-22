@@ -1,0 +1,154 @@
+# Production values for auth-service
+
+replicaCount: 3
+
+image:
+  repository: nexliox/auth-service
+  pullPolicy: Always
+  tag: "v1.0.0"
+
+serviceAccount:
+  create: true
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/AuthServiceRole
+  name: auth-service-account
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "3000"
+
+podSecurityContext:
+  fsGroup: 2000
+
+securityContext:
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1000
+
+service:
+  type: ClusterIP
+  port: 3000
+
+ingress:
+  enabled: true
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    kubernetes.io/tls-acme: "true"
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "Strict-Transport-Security: max-age=31536000; includeSubDomains; preload";
+      more_set_headers "X-Frame-Options: DENY";
+      more_set_headers "X-Content-Type-Options: nosniff";
+      more_set_headers "Referrer-Policy: strict-origin-when-cross-origin";
+  hosts:
+    - host: auth.nexliox.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: auth-nexliox-com-tls
+      hosts:
+        - auth.nexliox.com
+
+resources:
+  limits:
+    cpu: 400m
+    memory: 384Mi
+  requests:
+    cpu: 200m
+    memory: 192Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 15
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector:
+  node-type: backend
+
+tolerations:
+  - key: backend
+    operator: Equal
+    value: "true"
+    effect: NoSchedule
+
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      podAffinityTerm:
+        labelSelector:
+          matchExpressions:
+          - key: app.kubernetes.io/name
+            operator: In
+            values:
+            - auth-service
+        topologyKey: kubernetes.io/hostname
+
+env:
+  - name: NODE_ENV
+    value: production
+  - name: PORT
+    value: "3000"
+  - name: HOST
+    value: "0.0.0.0"
+  - name: DB_HOST
+    value: "auth-db.cluster-ro.us-east-1.rds.amazonaws.com"
+  - name: DB_PORT
+    value: "5432"
+  - name: DB_NAME
+    value: "auth_prod"
+  - name: DB_USER
+    value: "auth_user"
+  - name: DB_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: auth-db-secret
+        key: password
+  - name: DB_SSL
+    value: "true"
+  - name: DB_MAX_CONNECTIONS
+    value: "20"
+  - name: REDIS_HOST
+    value: "auth-redis.clustercfg.use1.cache.amazonaws.com"
+  - name: REDIS_PORT
+    value: "6379"
+  - name: REDIS_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: auth-redis-secret
+        key: password
+  - name: KAFKA_BROKERS
+    value: "kafka-bootstrap.kafka.svc.cluster.local:9092"
+  - name: KAFKA_SSL
+    value: "true"
+  - name: JWT_PRIVATE_KEY_REF
+    value: "arn:aws:secretsmanager:us-east-1:123456789012:secret:auth-jwt-private-key"
+  - name: JWT_PUBLIC_KEY_REF
+    value: "arn:aws:secretsmanager:us-east-1:123456789012:secret:auth-jwt-public-key"
+  - name: ENCRYPTION_KEY_REF
+    value: "arn:aws:secretsmanager:us-east-1:123456789012:secret:auth-encryption-key"
+  - name: GOOGLE_CLIENT_ID_REF
+    value: "arn:aws:secretsmanager:us-east-1:123456789012:secret:auth-google-client-id"
+  - name: GOOGLE_CLIENT_SECRET_REF
+    value: "arn:aws:secretsmanager:us-east-1:123456789012:secret:auth-google-client-secret"
+  - name: FACEBOOK_CLIENT_ID_REF
+    value: "arn:aws:secretsmanager:us-east-1:123456789012:secret:auth-facebook-client-id"
+  - name: FACEBOOK_CLIENT_SECRET_REF
+    value: "arn:aws:secretsmanager:us-east-1:123456789012:secret:auth-facebook-client-secret"
+  - name: RATE_LIMIT_WINDOW_MS
+    value: "60000"
+  - name: RATE_LIMIT_MAX_REQUESTS
+    value: "100"
+  - name: SESSION_TIMEOUT_SECONDS
+    value: "86400"
+  - name: REFRESH_TOKEN_EXPIRY_DAYS
+    value: "30"
+  - name: LOG_LEVEL
+    value: "warn"
+  - name: CORS_ORIGIN
+    value: "https://app.nexliox.com,https://dashboard.nexliox.com"

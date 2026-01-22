@@ -1,0 +1,97 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nexliox-alerts
+  labels:
+    app: prometheus
+spec:
+  groups:
+  - name: nexliox.rules
+    rules:
+    # High Error Rate Alerts
+    - alert: HighErrorRate
+      expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.05
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High error rate detected"
+        description: "More than 5% of requests are returning 5xx errors"
+
+    - alert: CriticalErrorRate
+      expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.1
+      for: 2m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Critical error rate detected"
+        description: "More than 10% of requests are returning 5xx errors"
+
+    # High Latency Alerts
+    - alert: HighLatency
+      expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 1
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High latency detected"
+        description: "95th percentile response time is above 1 second"
+
+    - alert: CriticalLatency
+      expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 5
+      for: 2m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Critical latency detected"
+        description: "95th percentile response time is above 5 seconds"
+
+    # High Memory Usage Alerts
+    - alert: HighMemoryUsage
+      expr: (container_memory_usage_bytes{container!="POD", container!=""} / container_spec_memory_limit_bytes{container!="POD", container!=""}) > 0.8
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High memory usage detected"
+        description: "Container memory usage is above 80% of limit"
+
+    # High CPU Usage Alerts
+    - alert: HighCPUUsage
+      expr: rate(container_cpu_usage_seconds_total{container!="POD", container!=""}[5m]) > 0.8
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High CPU usage detected"
+        description: "Container CPU usage is above 80% of limit"
+
+    # Service Down Alerts
+    - alert: ServiceDown
+      expr: up == 0
+      for: 2m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Service is down"
+        description: "Service {{ $labels.job }} is down"
+
+    # Database Connection Alerts
+    - alert: DatabaseConnectionIssues
+      expr: pg_up == 0
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Database connection issues"
+        description: "Unable to connect to PostgreSQL database"
+
+    # Redis Connection Alerts
+    - alert: RedisConnectionIssues
+      expr: redis_up == 0
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Redis connection issues"
+        description: "Unable to connect to Redis"

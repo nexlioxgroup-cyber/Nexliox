@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: content-creation-service
+  labels:
+    app: content-creation-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: content-creation-service
+  template:
+    metadata:
+      labels:
+        app: content-creation-service
+    spec:
+      containers:
+      - name: content-creation-service
+        image: nexliox/content-creation-service:latest
+        ports:
+        - containerPort: 3000
+        env:
+        - name: NEXLIOX_ENV
+          value: "production"
+        - name: NEXLIOX_CONTENT_CREATION_PORT
+          value: "3000"
+        - name: NEXLIOX_CONTENT_CREATION_HOST
+          value: "0.0.0.0"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 10

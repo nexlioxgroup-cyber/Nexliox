@@ -1,0 +1,240 @@
+# Auth Service API Endpoints
+
+This document provides a comprehensive overview of all API endpoints available in the Auth Service, including their purpose, request/response formats, and authentication requirements.
+
+## Base URLs
+
+- **Local Development**: `http://localhost:3000`
+- **Production**: `https://auth.nexliox.com`
+
+## Authentication
+
+Most endpoints require authentication using JWT tokens. Include the token in the Authorization header:
+
+```
+Authorization: Bearer <access_token>
+```
+
+## API Endpoints
+
+### 1. Health Check
+
+**Endpoint**: `GET /health`  
+**Description**: Returns the health status of the Auth service  
+**Authentication**: None  
+**Response**:
+```json
+{
+  "status": "ok",
+  "service": "auth"
+}
+```
+
+### 2. User Registration
+
+**Endpoint**: `POST /auth/signup`  
+**Description**: Register a new user with phone number and password  
+**Authentication**: None  
+**Request Body**:
+```json
+{
+  "phone": "+1234567890",
+  "password": "SecurePass123!",
+  "email": "user@example.com", // Optional
+  "username": "username123" // Optional
+}
+```
+**Responses**:
+- `201`: User registered successfully
+- `400`: Invalid request data
+- `409`: Phone number or email already exists
+
+### 3. OTP Verification
+
+**Endpoint**: `POST /auth/verify-otp`  
+**Description**: Verify the OTP sent to user's phone number  
+**Authentication**: None  
+**Request Body**:
+```json
+{
+  "phone": "+1234567890",
+  "code": "123456"
+}
+```
+**Responses**:
+- `200`: OTP verified successfully
+- `400`: Invalid OTP or request data
+- `404`: OTP request not found
+
+### 4. User Login
+
+**Endpoint**: `POST /auth/login`  
+**Description**: Authenticate user with phone number and password  
+**Authentication**: None  
+**Request Body**:
+```json
+{
+  "phone": "+1234567890",
+  "password": "SecurePass123!"
+}
+```
+**Responses**:
+- `200`: User authenticated successfully
+  ```json
+  {
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "phone": "+1234567890",
+      "email": "user@example.com",
+      "username": "username123",
+      "verified": false,
+      "kycStatus": "not_submitted",
+      "role": "user",
+      "status": "active",
+      "createdAt": "2023-01-01T00:00:00Z",
+      "updatedAt": "2023-01-01T00:00:00Z"
+    }
+  }
+  ```
+- `400`: Invalid request data
+- `401`: Invalid credentials
+- `423`: Account locked
+
+### 5. Token Refresh
+
+**Endpoint**: `POST /auth/token/refresh`  
+**Description**: Obtain a new access token using a refresh token  
+**Authentication**: None  
+**Request Body**:
+```json
+{
+  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+**Responses**:
+- `200`: Tokens refreshed successfully
+  ```json
+  {
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
+  ```
+- `400`: Invalid request data
+- `401`: Invalid or expired refresh token
+
+### 6. User Logout
+
+**Endpoint**: `POST /auth/logout`  
+**Description**: Invalidate user session  
+**Authentication**: Required (Bearer Token)  
+**Request Body**:
+```json
+{
+  "sessionId": "550e8400-e29b-41d4-a716-446655440000" // Optional
+}
+```
+**Responses**:
+- `200`: User logged out successfully
+- `400`: Invalid request data
+- `401`: Unauthorized
+
+### 7. Get User Sessions
+
+**Endpoint**: `GET /auth/sessions`  
+**Description**: Retrieve all active sessions for the authenticated user  
+**Authentication**: Required (Bearer Token)  
+**Responses**:
+- `200`: Sessions retrieved successfully
+  ```json
+  {
+    "sessions": [
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440000",
+        "userId": "550e8400-e29b-41d4-a716-446655440000",
+        "deviceId": "device-identifier",
+        "deviceMetadata": {
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+          "platform": "Windows",
+          "browser": "Chrome",
+          "os": "Windows 10",
+          "deviceType": "desktop"
+        },
+        "ipHash": "hashed-ip-address",
+        "userAgentHash": "hashed-user-agent",
+        "refreshTokenHash": "hashed-refresh-token",
+        "expiresAt": "2023-01-02T00:00:00Z",
+        "createdAt": "2023-01-01T00:00:00Z",
+        "updatedAt": "2023-01-01T00:00:00Z"
+      }
+    ]
+  }
+  ```
+- `401`: Unauthorized
+
+## Data Models
+
+### User
+```json
+{
+  "id": "string (UUID)",
+  "phone": "string",
+  "email": "string (email format)",
+  "username": "string",
+  "verified": "boolean",
+  "kycStatus": "enum [not_submitted, pending, verified, rejected]",
+  "role": "enum [user, admin, moderator]",
+  "status": "enum [active, inactive, suspended, deleted]",
+  "createdAt": "string (ISO 8601 date-time)",
+  "updatedAt": "string (ISO 8601 date-time)"
+}
+```
+
+### AuthSession
+```json
+{
+  "id": "string (UUID)",
+  "userId": "string (UUID)",
+  "deviceId": "string",
+  "deviceMetadata": {
+    "userAgent": "string",
+    "platform": "string",
+    "browser": "string",
+    "os": "string",
+    "deviceType": "string"
+  },
+  "ipHash": "string",
+  "userAgentHash": "string",
+  "refreshTokenHash": "string",
+  "expiresAt": "string (ISO 8601 date-time)",
+  "createdAt": "string (ISO 8601 date-time)",
+  "updatedAt": "string (ISO 8601 date-time)"
+}
+```
+
+## Error Responses
+
+Common HTTP status codes:
+- `200`: Success
+- `201`: Created
+- `400`: Bad Request - Invalid request data
+- `401`: Unauthorized - Missing or invalid authentication
+- `404`: Not Found - Resource not found
+- `409`: Conflict - Resource already exists
+- `423`: Locked - Resource is locked
+- `500`: Internal Server Error - Unexpected server error
+
+## Rate Limiting
+
+The Auth Service implements rate limiting to prevent abuse:
+- 100 requests per minute per IP for authentication endpoints
+- 1000 requests per hour per user for general API usage
+
+## Security Considerations
+
+1. All communication should be over HTTPS in production
+2. Access tokens have a short lifespan (typically 15 minutes)
+3. Refresh tokens have a longer lifespan (typically 7 days)
+4. Passwords are securely hashed using industry-standard algorithms
+5. Sensitive data is encrypted at rest

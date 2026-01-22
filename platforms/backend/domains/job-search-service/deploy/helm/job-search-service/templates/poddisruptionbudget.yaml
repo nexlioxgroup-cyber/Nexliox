@@ -1,0 +1,11 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "job-search-service.fullname" . }}
+  labels:
+    {{- include "job-search-service.labels" . | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      {{- include "job-search-service.selectorLabels" . | nindent 6 }}

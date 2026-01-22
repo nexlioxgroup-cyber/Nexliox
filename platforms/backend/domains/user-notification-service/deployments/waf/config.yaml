@@ -1,0 +1,24 @@
+waf:
+  enabled: true
+  rulesFile: "rules.json"
+  logLevel: "info"
+  blockMode: "redirect" # or "block"
+  blockPage: "/blocked.html"
+  
+  rateLimit:
+    requestsPerMinute: 100
+    burst: 20
+  
+  ipWhitelist:
+    - "127.0.0.1"
+    - "10.0.0.0/8"
+  
+  ipBlacklist: []
+  
+  userAgentWhitelist: []
+  
+  userAgentBlacklist:
+    - "sqlmap"
+    - "nikto"
+    - "nessus"
+    - "burp"

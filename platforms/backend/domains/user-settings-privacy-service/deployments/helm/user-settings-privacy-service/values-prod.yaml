@@ -1,0 +1,61 @@
+# Production environment values for user-settings-privacy-service
+
+# Deployment configuration
+replicaCount: 3
+
+# Image configuration
+image:
+  repository: nexliox/user-settings-privacy-service
+  tag: prod-latest
+  pullPolicy: Always
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 8080
+
+# Environment variables
+env:
+  NODE_ENV: production
+  PORT: "8080"
+  HOST: "0.0.0.0"
+  CORS_ORIGIN: "https://nexliox.com"
+  JWT_EXPIRES_IN: "1h"
+
+# Database configuration (values would be injected from secrets in production)
+database:
+  url: ""
+  ssl: true
+
+# Redis configuration
+redis:
+  url: ""
+
+# Kafka configuration
+kafka:
+  brokers: ""
+  ssl: true
+
+# Resource limits and requests
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1024Mi
+  requests:
+    cpu: 500m
+    memory: 512Mi
+
+# Liveness and readiness probes
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 30
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 5

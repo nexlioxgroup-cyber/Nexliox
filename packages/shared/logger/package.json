@@ -1,0 +1,24 @@
+{
+  "name": "@nexliox/logger",
+  "version": "1.0.0",
+  "description": "Logging utilities for Nexliox platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "jest"
+  },
+  "keywords": [
+    "logging",
+    "nexliox"
+  ],
+  "author": "Nexliox Engineering Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "typescript": "^5.2.2"
+  }
+}

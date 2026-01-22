@@ -1,0 +1,399 @@
+openapi: 3.1.0
+info:
+  title: Content Creation Service API
+  description: APIs for content creation functionality in the Nexliox platform
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Development server
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Check if the service is running
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
+        '500':
+          description: Service is unhealthy
+
+  /drafts:
+    post:
+      summary: Create draft
+      description: Create a new content draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                spec:
+                  type: object
+      responses:
+        '201':
+          description: Draft created successfully
+        '500':
+          description: Internal server error
+
+  /drafts/{id}:
+    get:
+      summary: Get draft
+      description: Retrieve a specific draft by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+        '404':
+          description: Draft not found
+        '500':
+          description: Internal server error
+    put:
+      summary: Update draft
+      description: Update an existing draft
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                spec:
+                  type: object
+                version:
+                  type: integer
+      responses:
+        '200':
+          description: Draft updated successfully
+        '500':
+          description: Internal server error
+    delete:
+      summary: Delete draft
+      description: Delete a draft
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Draft deleted successfully
+        '404':
+          description: Draft not found
+        '500':
+          description: Internal server error
+
+  /drafts/user/{userId}:
+    get:
+      summary: Get user drafts
+      description: Retrieve all drafts for a specific user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+        '500':
+          description: Internal server error
+
+  /templates:
+    post:
+      summary: Create template
+      description: Create a new template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ownerId:
+                  type: string
+                metadata:
+                  type: object
+      responses:
+        '201':
+          description: Template created successfully
+        '500':
+          description: Internal server error
+
+  /templates/{id}:
+    get:
+      summary: Get template
+      description: Retrieve a specific template by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+        '404':
+          description: Template not found
+        '500':
+          description: Internal server error
+    put:
+      summary: Update template
+      description: Update an existing template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                public:
+                  type: boolean
+                metadata:
+                  type: object
+      responses:
+        '200':
+          description: Template updated successfully
+        '500':
+          description: Internal server error
+    delete:
+      summary: Delete template
+      description: Delete a template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Template deleted successfully
+        '404':
+          description: Template not found
+        '500':
+          description: Internal server error
+
+  /templates/user/{ownerId}:
+    get:
+      summary: Get user templates
+      description: Retrieve all templates for a specific user
+      parameters:
+        - name: ownerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+        '500':
+          description: Internal server error
+
+  /templates/public:
+    get:
+      summary: Get public templates
+      description: Retrieve all public templates
+      responses:
+        '200':
+          description: Successful response
+        '500':
+          description: Internal server error
+
+  /assets:
+    post:
+      summary: Create asset
+      description: Create a new asset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                storageRef:
+                  type: string
+                metadata:
+                  type: object
+                licenseInfo:
+                  type: object
+      responses:
+        '201':
+          description: Asset created successfully
+        '500':
+          description: Internal server error
+
+  /assets/{id}:
+    get:
+      summary: Get asset
+      description: Retrieve a specific asset by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+        '404':
+          description: Asset not found
+        '500':
+          description: Internal server error
+    put:
+      summary: Update asset
+      description: Update an existing asset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                metadata:
+                  type: object
+                licenseInfo:
+                  type: object
+      responses:
+        '200':
+          description: Asset updated successfully
+        '500':
+          description: Internal server error
+    delete:
+      summary: Delete asset
+      description: Delete an asset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Asset deleted successfully
+        '404':
+          description: Asset not found
+        '500':
+          description: Internal server error
+
+  /asset-jobs:
+    post:
+      summary: Create asset job
+      description: Create a new asset job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                jobType:
+                  type: string
+      responses:
+        '201':
+          description: Asset job created successfully
+        '500':
+          description: Internal server error
+
+  /asset-jobs/{id}:
+    get:
+      summary: Get asset job
+      description: Retrieve a specific asset job by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+        '404':
+          description: Asset job not found
+        '500':
+          description: Internal server error
+    put:
+      summary: Update asset job
+      description: Update an existing asset job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                workerId:
+                  type: string
+      responses:
+        '200':
+          description: Asset job updated successfully
+        '500':
+          description: Internal server error
+    delete:
+      summary: Delete asset job
+      description: Delete an asset job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Asset job deleted successfully
+        '404':
+          description: Asset job not found
+        '500':
+          description: Internal server error
+
+  /asset-jobs/pending:
+    get:
+      summary: Get pending asset jobs
+      description: Retrieve all pending asset jobs
+      responses:
+        '200':
+          description: Successful response
+        '500':
+          description: Internal server error

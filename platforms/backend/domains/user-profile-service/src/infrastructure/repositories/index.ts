@@ -1,0 +1,1 @@
+export { PostgreSQLProfileRepository } from './PostgreSQLProfileRepository';

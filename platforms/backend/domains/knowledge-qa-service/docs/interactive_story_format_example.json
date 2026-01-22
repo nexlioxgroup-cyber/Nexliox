@@ -1,0 +1,166 @@
+{
+  "name": "Interactive Story",
+  "description": "A format for creating interactive narrative posts that allow users to engage with the content through choices and branching paths",
+  "version": "1.0.0",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "description": "Title of the interactive story"
+      },
+      "author": {
+        "type": "string",
+        "description": "Author of the story"
+      },
+      "storyNodes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Unique identifier for the story node"
+            },
+            "content": {
+              "type": "string",
+              "description": "The content of the story node"
+            },
+            "choices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Unique identifier for the choice"
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "Text of the choice"
+                  },
+                  "nextNodeId": {
+                    "type": "string",
+                    "description": "ID of the next story node to go to if this choice is selected"
+                  }
+                },
+                "required": ["id", "text", "nextNodeId"]
+              }
+            },
+            "media": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "URL of the media resource"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": ["image", "video", "audio"],
+                    "description": "Type of media"
+                  },
+                  "caption": {
+                    "type": "string",
+                    "description": "Caption for the media"
+                  }
+                },
+                "required": ["url", "type"]
+              }
+            }
+          },
+          "required": ["id", "content"]
+        }
+      },
+      "startNodeId": {
+        "type": "string",
+        "description": "ID of the starting story node"
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Tags for categorizing the story"
+      },
+      "metadata": {
+        "type": "object",
+        "properties": {
+          "estimatedReadingTime": {
+            "type": "number",
+            "description": "Estimated reading time in minutes"
+          },
+          "complexity": {
+            "type": "string",
+            "enum": ["beginner", "intermediate", "advanced"],
+            "description": "Complexity level of the story"
+          },
+          "targetAudience": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Target audience for the story"
+          }
+        }
+      }
+    },
+    "required": ["title", "storyNodes", "startNodeId"]
+  },
+  "examples": [
+    {
+      "title": "The Enchanted Forest Adventure",
+      "author": "Storyteller Sam",
+      "startNodeId": "node-1",
+      "storyNodes": [
+        {
+          "id": "node-1",
+          "content": "You find yourself at the edge of a mysterious enchanted forest. The trees seem to shimmer with an otherworldly light. What do you do?",
+          "choices": [
+            {
+              "id": "choice-1a",
+              "text": "Enter the forest cautiously",
+              "nextNodeId": "node-2a"
+            },
+            {
+              "id": "choice-1b",
+              "text": "Look for another path around the forest",
+              "nextNodeId": "node-2b"
+            }
+          ],
+          "media": [
+            {
+              "url": "https://example.com/forest-entrance.jpg",
+              "type": "image",
+              "caption": "The shimmering entrance to the enchanted forest"
+            }
+          ]
+        },
+        {
+          "id": "node-2a",
+          "content": "As you step into the forest, you hear a gentle voice calling your name. A fairy appears, offering you a magical compass.",
+          "choices": [
+            {
+              "id": "choice-2a1",
+              "text": "Accept the compass",
+              "nextNodeId": "node-3a"
+            },
+            {
+              "id": "choice-2a2",
+              "text": "Politely decline",
+              "nextNodeId": "node-3b"
+            }
+          ]
+        }
+      ],
+      "tags": ["fantasy", "adventure", "interactive", "storytelling"],
+      "metadata": {
+        "estimatedReadingTime": 15,
+        "complexity": "beginner",
+        "targetAudience": ["children", "families"]
+      }
+    }
+  ]
+}

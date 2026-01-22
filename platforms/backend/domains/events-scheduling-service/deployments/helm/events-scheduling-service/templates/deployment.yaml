@@ -1,0 +1,145 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "events-scheduling-service.fullname" . }}
+  labels:
+    {{- include "events-scheduling-service.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "events-scheduling-service.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "events-scheduling-service.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "events-scheduling-service.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          env:
+            - name: NEXLIOX_ENV
+              value: {{ .Values.env.NEXLIOX_ENV | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_PORT
+              value: {{ .Values.env.NEXLIOX_EVENTS_SCHEDULING_PORT | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_HOST
+              value: {{ .Values.env.NEXLIOX_EVENTS_SCHEDULING_HOST | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_CORS_ORIGIN
+              value: {{ .Values.env.NEXLIOX_EVENTS_SCHEDULING_CORS_ORIGIN | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_DB_HOST
+              value: {{ .Values.env.NEXLIOX_EVENTS_SCHEDULING_DB_HOST | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_DB_PORT
+              value: {{ .Values.env.NEXLIOX_EVENTS_SCHEDULING_DB_PORT | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_DB_NAME
+              value: {{ .Values.env.NEXLIOX_EVENTS_SCHEDULING_DB_NAME | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_DB_USER
+              value: {{ .Values.env.NEXLIOX_EVENTS_SCHEDULING_DB_USER | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "events-scheduling-service.fullname" . }}-secrets
+                  key: db-password
+            - name: NEXLIOX_EVENTS_SCHEDULING_REDIS_URL
+              value: {{ .Values.env.NEXLIOX_EVENTS_SCHEDULING_REDIS_URL | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "events-scheduling-service.fullname" . }}-secrets
+                  key: redis-password
+            - name: NEXLIOX_EVENTS_SCHEDULING_KAFKA_BROKERS
+              value: {{ .Values.env.NEXLIOX_EVENTS_SCHEDULING_KAFKA_BROKERS | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_KAFKA_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "events-scheduling-service.fullname" . }}-secrets
+                  key: kafka-username
+            - name: NEXLIOX_EVENTS_SCHEDULING_KAFKA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "events-scheduling-service.fullname" . }}-secrets
+                  key: kafka-password
+            - name: NEXLIOX_EVENTS_SCHEDULING_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "events-scheduling-service.fullname" . }}-secrets
+                  key: jwt-secret
+            - name: NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_ADDRESS
+              value: {{ .Values.env.NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_ADDRESS | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_NAMESPACE
+              value: {{ .Values.env.NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_NAMESPACE | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_TASK_QUEUE
+              value: {{ .Values.env.NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_TASK_QUEUE | quote }}
+            - name: NEXLIOX_EVENTS_SCHEDULING_TEMPORAL_CERT
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "events-scheduling-service.fullname" . }}-secrets
+                  key: temporal-cert
+            - name: NEXLIOX_EVENTS_SCHEDULING_GOOGLE_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "events-scheduling-service.fullname" . }}-secrets
+                  key: google-client-id
+            - name: NEXLIOX_EVENTS_SCHEDULING_GOOGLE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "events-scheduling-service.fullname" . }}-secrets
+                  key: google-client-secret
+            - name: NEXLIOX_EVENTS_SCHEDULING_OUTLOOK_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "events-scheduling-service.fullname" . }}-secrets
+                  key: outlook-client-id
+            - name: NEXLIOX_EVENTS_SCHEDULING_OUTLOOK_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "events-scheduling-service.fullname" . }}-secrets
+                  key: outlook-client-secret
+          envFrom:
+            - configMapRef:
+                name: {{ include "events-scheduling-service.fullname" . }}-config
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

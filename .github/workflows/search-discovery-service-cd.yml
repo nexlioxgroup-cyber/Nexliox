@@ -1,0 +1,66 @@
+name: Search & Discovery Service CD
+
+on:
+  workflow_run:
+    workflows: ["CI/CD Pipeline for Search & Discovery Service"]
+    types:
+      - completed
+    branches: [main]
+
+jobs:
+  deploy-to-staging:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up kubectl
+      uses: azure/setup-kubectl@v4
+      with:
+        version: 'latest'
+    
+    - name: Set up kubeconfig
+      run: |
+        mkdir -p ~/.kube
+        echo "${{ secrets.KUBECONFIG_STAGING }}" > ~/.kube/config
+    
+    - name: Deploy to staging
+      run: |
+        echo "Deploying Search & Discovery Service to staging environment"
+        # Add your staging deployment commands here
+        # Example:
+        # helm upgrade --install search-discovery-service ./infra/helm/search-discovery-service \
+        #   --namespace staging \
+        #   --create-namespace \
+        #   --set image.tag=latest \
+        #   --set env[0].name=NODE_ENV \
+        #   --set env[0].value=staging
+
+  deploy-to-production:
+    runs-on: ubuntu-latest
+    needs: deploy-to-staging
+    environment: production
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up kubectl
+      uses: azure/setup-kubectl@v4
+      with:
+        version: 'latest'
+    
+    - name: Set up kubeconfig
+      run: |
+        mkdir -p ~/.kube
+        echo "${{ secrets.KUBECONFIG_PRODUCTION }}" > ~/.kube/config
+    
+    - name: Deploy to production
+      run: |
+        echo "Deploying Search & Discovery Service to production environment"
+        # Add your production deployment commands here
+        # Example:
+        # helm upgrade --install search-discovery-service ./infra/helm/search-discovery-service \
+        #   --namespace production \
+        #   --create-namespace \
+        #   --set image.tag=latest \
+        #   --set env[0].name=NODE_ENV \
+        #   --set env[0].value=production

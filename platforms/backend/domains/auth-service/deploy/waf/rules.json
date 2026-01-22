@@ -1,0 +1,138 @@
+{
+  "name": "auth-service-waf-rules",
+  "description": "WAF rules for Auth Service",
+  "rules": [
+    {
+      "id": "auth-001",
+      "name": "Block SQL Injection Attempts",
+      "priority": 1,
+      "statement": {
+        "type": "regex",
+        "pattern": "(union|select|insert|update|delete|drop|create|alter|exec|execute)",
+        "caseSensitive": false,
+        "fields": ["body", "query", "headers"]
+      },
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "id": "auth-002",
+      "name": "Block XSS Attempts",
+      "priority": 2,
+      "statement": {
+        "type": "regex",
+        "pattern": "(<script|javascript:|onload|onerror|alert\\(|eval\\(|document\\.cookie)",
+        "caseSensitive": false,
+        "fields": ["body", "query", "headers"]
+      },
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "id": "auth-003",
+      "name": "Block Path Traversal Attempts",
+      "priority": 3,
+      "statement": {
+        "type": "regex",
+        "pattern": "(\\.\\./|\\.\\\\|\\.\\.%2e|%2e%2e%2f|%2e%2e%5c)",
+        "caseSensitive": false,
+        "fields": ["path"]
+      },
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "id": "auth-004",
+      "name": "Rate Limit Login Attempts",
+      "priority": 4,
+      "statement": {
+        "type": "rateLimit",
+        "limit": 10,
+        "window": 60,
+        "key": "ip",
+        "paths": ["/auth/login", "/auth/signup"]
+      },
+      "action": "count",
+      "enabled": true
+    },
+    {
+      "id": "auth-005",
+      "name": "Block Malformed JSON",
+      "priority": 5,
+      "statement": {
+        "type": "contentType",
+        "expected": "application/json",
+        "paths": ["/auth/*"]
+      },
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "id": "auth-006",
+      "name": "Block Suspicious User Agents",
+      "priority": 6,
+      "statement": {
+        "type": "regex",
+        "pattern": "(curl|wget|python-requests|libwww-perl|nmap|nessus|sqlmap)",
+        "caseSensitive": false,
+        "fields": ["headers.user-agent"]
+      },
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "id": "auth-007",
+      "name": "Block Known Bad IPs",
+      "priority": 7,
+      "statement": {
+        "type": "ipReputation",
+        "threshold": 70,
+        "fields": ["ip"]
+      },
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "id": "auth-008",
+      "name": "Block Excessive Payload Size",
+      "priority": 8,
+      "statement": {
+        "type": "size",
+        "maxSize": 10240,
+        "fields": ["body"]
+      },
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "id": "auth-009",
+      "name": "Block Invalid Phone Number Format",
+      "priority": 9,
+      "statement": {
+        "type": "regex",
+        "pattern": "^[+]?[1-9][\\d]{0,14}$",
+        "caseSensitive": false,
+        "negate": true,
+        "fields": ["body.phone"]
+      },
+      "action": "block",
+      "enabled": true,
+      "paths": ["/auth/signup", "/auth/login"]
+    },
+    {
+      "id": "auth-010",
+      "name": "Block Weak Passwords",
+      "priority": 10,
+      "statement": {
+        "type": "regex",
+        "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$",
+        "caseSensitive": false,
+        "negate": true,
+        "fields": ["body.password"]
+      },
+      "action": "block",
+      "enabled": true,
+      "paths": ["/auth/signup", "/auth/password/reset"]
+    }
+  ]
+}

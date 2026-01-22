@@ -1,0 +1,157 @@
+{
+  "rules": [
+    {
+      "id": "1001",
+      "name": "Block SQL Injection",
+      "description": "Block common SQL injection patterns",
+      "priority": 1,
+      "action": "block",
+      "conditions": [
+        {
+          "field": "request.body",
+          "operator": "regex",
+          "value": "(?i)(union|select|insert|update|delete|drop|create|alter|exec|execute)"
+        }
+      ]
+    },
+    {
+      "id": "1002",
+      "name": "Block XSS",
+      "description": "Block common XSS patterns",
+      "priority": 1,
+      "action": "block",
+      "conditions": [
+        {
+          "field": "request.body",
+          "operator": "regex",
+          "value": "(?i)(<script|javascript:|onload=|onerror=)"
+        }
+      ]
+    },
+    {
+      "id": "1003",
+      "name": "Rate Limit Events API",
+      "description": "Rate limit events API requests",
+      "priority": 2,
+      "action": "rate_limit",
+      "conditions": [
+        {
+          "field": "request.path",
+          "operator": "equals",
+          "value": "/events"
+        }
+      ],
+      "rate_limit": {
+        "requests_per_minute": 100
+      }
+    },
+    {
+      "id": "1004",
+      "name": "Rate Limit Scheduler API",
+      "description": "Rate limit scheduler API requests",
+      "priority": 2,
+      "action": "rate_limit",
+      "conditions": [
+        {
+          "field": "request.path",
+          "operator": "startsWith",
+          "value": "/scheduler"
+        }
+      ],
+      "rate_limit": {
+        "requests_per_minute": 50
+      }
+    },
+    {
+      "id": "1005",
+      "name": "Block Unauthorized Access",
+      "description": "Block access to sensitive endpoints without authentication",
+      "priority": 1,
+      "action": "block",
+      "conditions": [
+        {
+          "field": "request.path",
+          "operator": "startsWith",
+          "value": "/events"
+        },
+        {
+          "field": "request.headers.authorization",
+          "operator": "isEmpty"
+        }
+      ]
+    },
+    {
+      "id": "1006",
+      "name": "Block Path Traversal",
+      "description": "Block path traversal attempts",
+      "priority": 1,
+      "action": "block",
+      "conditions": [
+        {
+          "field": "request.path",
+          "operator": "regex",
+          "value": "(?i)(\\.\\./|\\.\\\\\\\\|\\\\\\\\\\\\\\\\\\\\.|\\.\\\\\\\\.\\\\\\\\.\\\\\\\\)"
+        }
+      ]
+    },
+    {
+      "id": "1007",
+      "name": "Block Command Injection",
+      "description": "Block command injection patterns",
+      "priority": 1,
+      "action": "block",
+      "conditions": [
+        {
+          "field": "request.body",
+          "operator": "regex",
+          "value": "(?i)(;|&&|\\|\\||`|\\$\\(|\\{|\\(|\\[)"
+        }
+      ]
+    },
+    {
+      "id": "1008",
+      "name": "Rate Limit Authentication",
+      "description": "Rate limit authentication endpoints",
+      "priority": 2,
+      "action": "rate_limit",
+      "conditions": [
+        {
+          "field": "request.path",
+          "operator": "regex",
+          "value": "(?i)(/auth|/login|/signin)"
+        }
+      ],
+      "rate_limit": {
+        "requests_per_minute": 10
+      }
+    },
+    {
+      "id": "1009",
+      "name": "Block Large Payloads",
+      "description": "Block unusually large request payloads",
+      "priority": 3,
+      "action": "block",
+      "conditions": [
+        {
+          "field": "request.size",
+          "operator": "greaterThan",
+          "value": "1048576"
+        }
+      ]
+    },
+    {
+      "id": "1010",
+      "name": "Block Suspicious User Agents",
+      "description": "Block known malicious user agents",
+      "priority": 1,
+      "action": "block",
+      "conditions": [
+        {
+          "field": "request.headers.user-agent",
+          "operator": "regex",
+          "value": "(?i)(curl|wget|python-requests|httpclient)"
+        }
+      ]
+    }
+  ]
+}

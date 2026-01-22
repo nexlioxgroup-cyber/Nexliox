@@ -1,0 +1,304 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nexliox-notification-config
+  namespace: nexliox
+data:
+  # Server Configuration
+  NEXLIOX_NOTIFICATION_HOST: "0.0.0.0"
+  NEXLIOX_NOTIFICATION_PORT: "3000"
+  NODE_ENV: "production"
+  
+  # Logging
+  LOG_LEVEL: "info"
+  LOG_FORMAT: "json"
+  
+  # CORS Configuration
+  NEXLIOX_NOTIFICATION_CORS_ORIGIN: "https://nexliox.com,https://app.nexliox.com"
+  
+  # Rate Limiting
+  RATE_LIMIT_MAX: "100"
+  RATE_LIMIT_WINDOW: "1 minute"
+  
+  # Observability
+  PROMETHEUS_METRICS_ENABLED: "true"
+  OPENTELEMETRY_ENABLED: "true"
+  JAEGER_AGENT_HOST: "jaeger-agent.observability"
+  JAEGER_AGENT_PORT: "6831"
+  
+  # Feature Flags
+  ENABLE_DIGEST_MODE: "true"
+  ENABLE_DND_SUPPORT: "true"
+  ENABLE_DEDUPLICATION: "true"
+  ENABLE_RATE_LIMITING: "true"
+  
+  # Background Jobs
+  JOB_SCHEDULED_NOTIFICATIONS_INTERVAL: "5 minutes"
+  JOB_RETRY_INTERVAL: "10 minutes"
+  JOB_ARCHIVING_INTERVAL: "1 day"
+  JOB_CLEANUP_INTERVAL: "24 hours"
+  JOB_PREFERENCE_MIGRATION_INTERVAL: "48 hours"
+  
+  # Notification Timeouts (milliseconds)
+  PUSH_NOTIFICATION_TIMEOUT: "30000"
+  EMAIL_NOTIFICATION_TIMEOUT: "60000"
+  SMS_NOTIFICATION_TIMEOUT: "30000"
+  
+  # Retry Configuration
+  MAX_RETRY_ATTEMPTS: "3"
+  EXPONENTIAL_BACKOFF_BASE: "2"
+  
+  # Data Retention
+  DSR_AUDIT_LOG_RETENTION_DAYS: "365"
+  DSR_MIN_RETENTION_DAYS: "90"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: nexliox-notification-secrets
+  namespace: nexliox
+type: Opaque
+data:
+  # NOTE: In production, these should be managed by Vault or similar
+  NEXLIOX_NOTIFICATION_JWT_SECRET: "changeme"
+  FIREBASE_SERVICE_ACCOUNT_KEY: "changeme"
+  SENDGRID_API_KEY: "changeme"
+  TWILIO_ACCOUNT_SID: "changeme"
+  TWILIO_AUTH_TOKEN: "changeme"
+  FCM_API_KEY: "changeme"
+  APNs_CERTIFICATE: "changeme"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexliox-notification-service
+  namespace: nexliox
+  labels:
+    app: notification-service
+    version: v1
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "3000"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: notification-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      
+      containers:
+      - name: notification-service
+        image: gcr.io/nexliox/notification-service:latest
+        imagePullPolicy: Always
+        
+        ports:
+        - name: http
+          containerPort: 3000
+          protocol: TCP
+        - name: metrics
+          containerPort: 9090
+          protocol: TCP
+        
+        # Environment variables from ConfigMap and Secrets
+        envFrom:
+        - configMapRef:
+            name: nexliox-notification-config
+        - secretRef:
+            name: nexliox-notification-secrets
+        
+        # Additional environment variables
+        env:
+        - name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: redis-credentials
+              key: url
+        - name: POSTGRESQL_URL
+          valueFrom:
+            secretKeyRef:
+              name: postgresql-credentials
+              key: url
+        - name: KAFKA_BROKERS
+          valueFrom:
+            configMapKeyRef:
+              name: kafka-config
+              key: brokers
+        - name: FIREBASE_PROJECT_ID
+          valueFrom:
+            configMapKeyRef:
+              name: firebase-config
+              key: project-id
+        
+        # Resource limits and requests
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
+        
+        # Liveness probe
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        
+        # Readiness probe
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 2
+        
+        # Startup probe (Kubernetes 1.18+)
+        startupProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 30
+        
+        # Volume mounts
+        volumeMounts:
+        - name: config
+          mountPath: /app/config
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+        
+        # Security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+      
+      # Volumes
+      volumes:
+      - name: config
+        configMap:
+          name: nexliox-notification-config
+      - name: tmp
+        emptyDir: {}
+      
+      # Pod disruption budget for high availability
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - notification-service
+              topologyKey: kubernetes.io/hostname
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  namespace: nexliox
+  labels:
+    app: notification-service
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    targetPort: http
+    protocol: TCP
+    name: http
+  - port: 9090
+    targetPort: metrics
+    protocol: TCP
+    name: metrics
+  selector:
+    app: notification-service
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: notification-service-hpa
+  namespace: nexliox
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: nexliox-notification-service
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+      - type: Percent
+        value: 50
+        periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+      - type: Percent
+        value: 100
+        periodSeconds: 30
+      - type: Pods
+        value: 2
+        periodSeconds: 30
+      selectPolicy: Max
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: notification-service-pdb
+  namespace: nexliox
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: notification-service
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: notification-service
+  namespace: nexliox

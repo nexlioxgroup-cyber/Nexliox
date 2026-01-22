@@ -1,0 +1,13 @@
+{
+  "name": "@nexliox/assets",
+  "version": "1.0.0",
+  "description": "Logos, icons, shared images",
+  "main": "index.js",
+  "scripts": {
+    "build:shared": "tsc",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["assets", "images", "logos", "icons"],
+  "author": "Nexliox",
+  "license": "MIT"
+}

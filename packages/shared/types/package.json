@@ -1,0 +1,27 @@
+{
+  "name": "@nexliox/types",
+  "version": "1.0.0",
+  "description": "Shared types for Nexliox platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc -w",
+    "test": "jest",
+    "test:watch": "jest --watch"
+  },
+  "keywords": [
+    "types",
+    "typescript",
+    "nexliox"
+  ],
+  "author": "Nexliox Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "typescript": "^5.2.2"
+  }
+}

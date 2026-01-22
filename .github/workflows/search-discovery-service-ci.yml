@@ -1,0 +1,82 @@
+name: CI/CD Pipeline for Search & Discovery Service
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'domains/search-discovery-service/**'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'domains/search-discovery-service/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: domains/search-discovery-service/package-lock.json
+
+    - name: Install dependencies
+      run: |
+        cd domains/search-discovery-service
+        npm ci
+
+    - name: Lint
+      run: |
+        cd domains/search-discovery-service
+        npm run lint
+
+    - name: Test
+      run: |
+        cd domains/search-discovery-service
+        npm test
+
+    - name: Build
+      run: |
+        cd domains/search-discovery-service
+        npm run build
+
+    - name: Security audit
+      run: |
+        cd domains/search-discovery-service
+        npm audit --audit-level high
+
+  docker:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Login to DockerHub
+      uses: docker/login-action@v3
+      with:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+    - name: Build and push
+      uses: docker/build-push-action@v5
+      with:
+        context: domains/search-discovery-service
+        push: true
+        tags: nexliox/search-discovery-service:latest
+
+  deploy:
+    needs: docker
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+    - name: Deploy to Kubernetes
+      run: |
+        echo "Deploying Search & Discovery Service to Kubernetes cluster"
+        # Add your deployment commands here

@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "community-live-service.fullname" . }}
+  labels:
+    {{- include "community-live-service.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "community-live-service.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "community-live-service.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "community-live-service.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          env:
+            - name: NEXLIOX_ENV
+              value: {{ .Values.env.NEXLIOX_ENV | quote }}
+            - name: NEXLIOX_PORT
+              value: {{ .Values.env.NEXLIOX_PORT | quote }}
+            - name: NEXLIOX_HOST
+              value: {{ .Values.env.NEXLIOX_HOST | quote }}
+            - name: NEXLIOX_CORS_ORIGIN
+              value: {{ .Values.env.NEXLIOX_CORS_ORIGIN | quote }}
+            - name: NEXLIOX_LOG_LEVEL
+              value: {{ .Values.env.NEXLIOX_LOG_LEVEL | quote }}
+            - name: NEXLIOX_LOG_FORMAT
+              value: {{ .Values.env.NEXLIOX_LOG_FORMAT | quote }}
+            - name: NEXLIOX_DB_HOST
+              value: {{ .Values.database.host | quote }}
+            - name: NEXLIOX_DB_PORT
+              value: {{ .Values.database.port | quote }}
+            - name: NEXLIOX_DB_NAME
+              value: {{ .Values.database.name | quote }}
+            - name: NEXLIOX_DB_USER
+              value: {{ .Values.database.user | quote }}
+            - name: NEXLIOX_DB_SSL
+              value: {{ .Values.database.ssl | quote }}
+            - name: NEXLIOX_REDIS_HOST
+              value: {{ .Values.redis.host | quote }}
+            - name: NEXLIOX_REDIS_PORT
+              value: {{ .Values.redis.port | quote }}
+            - name: NEXLIOX_KAFKA_BROKERS
+              value: {{ .Values.kafka.brokers | quote }}
+          livenessProbe:
+            {{- toYaml .Values.livenessProbe | nindent 12 }}
+            httpGet:
+              path: /health
+              port: http
+          readinessProbe:
+            {{- toYaml .Values.readinessProbe | nindent 12 }}
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

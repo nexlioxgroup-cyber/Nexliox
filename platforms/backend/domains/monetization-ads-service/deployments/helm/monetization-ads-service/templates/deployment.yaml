@@ -1,0 +1,103 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "monetization-ads-service.fullname" . }}
+  labels:
+    {{- include "monetization-ads-service.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.app.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "monetization-ads-service.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "monetization-ads-service.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "monetization-ads-service.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.app.image.repository }}:{{ .Values.app.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.app.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.app.service.port }}
+              protocol: TCP
+            - name: metrics
+              containerPort: 9464
+              protocol: TCP
+          env:
+            - name: NEXLIOX_ENV
+              value: {{ .Values.env.NEXLIOX_ENV | quote }}
+            - name: NEXLIOX_MONETIZATION_ADS_PORT
+              value: {{ .Values.env.NEXLIOX_MONETIZATION_ADS_PORT | quote }}
+            - name: NEXLIOX_MONETIZATION_ADS_HOST
+              value: {{ .Values.env.NEXLIOX_MONETIZATION_ADS_HOST | quote }}
+            - name: NEXLIOX_MONETIZATION_ADS_DB_HOST
+              value: {{ .Values.database.host | quote }}
+            - name: NEXLIOX_MONETIZATION_ADS_DB_PORT
+              value: {{ .Values.database.port | quote }}
+            - name: NEXLIOX_MONETIZATION_ADS_DB_NAME
+              value: {{ .Values.database.name | quote }}
+            - name: NEXLIOX_MONETIZATION_ADS_DB_USER
+              value: {{ .Values.database.user | quote }}
+            - name: NEXLIOX_MONETIZATION_ADS_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "monetization-ads-service.fullname" . }}-db
+                  key: password
+            - name: NEXLIOX_MONETIZATION_ADS_REDIS_URL
+              value: {{ .Values.redis.url | quote }}
+            - name: NEXLIOX_MONETIZATION_ADS_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "monetization-ads-service.fullname" . }}-jwt
+                  key: secret
+            - name: NEXLIOX_MONETIZATION_ADS_JWT_EXPIRATION
+              value: {{ .Values.jwt.expiration | quote }}
+            - name: NEXLIOX_MONETIZATION_ADS_RATE_LIMIT_MAX_REQUESTS
+              value: {{ .Values.rateLimit.maxRequests | quote }}
+            - name: NEXLIOX_MONETIZATION_ADS_RATE_LIMIT_TIME_WINDOW
+              value: {{ .Values.rateLimit.timeWindow | quote }}
+            - name: NEXLIOX_MONETIZATION_ADS_CORS_ORIGIN
+              value: {{ .Values.cors.origin | quote }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.app.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

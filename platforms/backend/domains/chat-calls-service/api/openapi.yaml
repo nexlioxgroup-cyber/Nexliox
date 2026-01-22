@@ -1,0 +1,1485 @@
+openapi: 3.1.0
+info:
+  title: Nexliox Chat & Calls Service
+  description: Real-time communication system supporting 1:1 and group messaging, persistent history, ephemeral messages, typing/read receipts, WebRTC signaling for voice/video calls, optional client-managed E2EE, multi-device sync, offline delivery, and push notifications
+  version: 1.0.0
+  contact:
+    name: Nexliox Engineering
+    email: engineering@nexliox.com
+
+servers:
+  - url: http://localhost:3003
+    description: Local development server
+  - url: https://chat.nexliox.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the Chat & Calls service
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: chat-calls
+
+  /conversations:
+    post:
+      summary: Create a new conversation
+      description: Create a new conversation (direct or group)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - type
+                - creatorId
+              properties:
+                type:
+                  type: string
+                  enum: [direct, group]
+                  example: direct
+                title:
+                  type: string
+                  example: "Team Discussion"
+                creatorId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                meta:
+                  type: object
+                  example: {"topic": "project-discussion"}
+                e2eeEnabled:
+                  type: boolean
+                  example: true
+                e2eePublicKey:
+                  type: string
+                  example: "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...\n-----END PUBLIC KEY-----"
+                e2eeKeySignature:
+                  type: string
+                  example: "a1b2c3d4e5f67890"
+      responses:
+        '201':
+          description: Conversation created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+
+  /conversations/{id}:
+    get:
+      summary: Get conversation by ID
+      description: Retrieve a conversation by its ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Conversation retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Conversation not found
+    patch:
+      summary: Update conversation
+      description: Update an existing conversation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: "Updated Team Discussion"
+                meta:
+                  type: object
+                  example: {"topic": "project-updates"}
+      responses:
+        '200':
+          description: Conversation updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Conversation not found
+    delete:
+      summary: Delete conversation
+      description: Delete an existing conversation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Conversation deleted successfully
+        '401':
+          description: Unauthorized
+        '404':
+          description: Conversation not found
+
+  /conversations/{id}/members:
+    post:
+      summary: Add member to conversation
+      description: Add a new member to a conversation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userId
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440001"
+                role:
+                  type: string
+                  enum: [admin, moderator, member]
+                  example: member
+      responses:
+        '201':
+          description: Member added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationMember'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Conversation not found
+    get:
+      summary: Get conversation members
+      description: Retrieve all members of a conversation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Members retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConversationMember'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Conversation not found
+    delete:
+      summary: Remove member from conversation
+      description: Remove a member from a conversation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: memberId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Member removed successfully
+        '401':
+          description: Unauthorized
+        '404':
+          description: Conversation or member not found
+
+  /conversations/{id}/messages:
+    post:
+      summary: Send message
+      description: Send a new message to a conversation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - senderId
+                - contentType
+              properties:
+                senderId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                contentType:
+                  type: string
+                  enum: [text, image, video, audio, file, system]
+                  example: text
+                contentRef:
+                  type: string
+                  example: "s3://bucket/file.jpg"
+                metadata:
+                  type: object
+                  example: {"replyTo": "550e8400-e29b-41d4-a716-446655440002"}
+                isEncrypted:
+                  type: boolean
+                  example: true
+                encryptionKeyId:
+                  type: string
+                  example: "key-12345"
+                encryptedContent:
+                  type: string
+                  example: "U2FsdGVkX1+..."
+      responses:
+        '201':
+          description: Message sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Conversation not found
+    get:
+      summary: Get conversation messages
+      description: Retrieve messages from a conversation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Messages retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Conversation not found
+
+  /messages/{id}:
+    delete:
+      summary: Delete message
+      description: Delete an existing message
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Message deleted successfully
+        '401':
+          description: Unauthorized
+        '404':
+          description: Message not found
+
+  /messages/{id}/status:
+    post:
+      summary: Update message status
+      description: Update the status of a message for a specific user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userId
+                - status
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                status:
+                  type: string
+                  enum: [sent, delivered, read]
+                  example: read
+      responses:
+        '200':
+          description: Message status updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageStatus'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Message not found
+    get:
+      summary: Get message status
+      description: Retrieve the status of a message for a specific user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Message status retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageStatus'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Message or status not found
+
+  /conversations/{id}/messages/ephemeral:
+    post:
+      summary: Send ephemeral message
+      description: Send an ephemeral message that will be automatically deleted after TTL
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - senderId
+                - contentType
+                - ttlSeconds
+              properties:
+                senderId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                contentType:
+                  type: string
+                  enum: [text, image, video, audio, file, system]
+                  example: text
+                ttlSeconds:
+                  type: integer
+                  minimum: 1
+                  maximum: 86400
+                  example: 300
+                contentRef:
+                  type: string
+                  example: "s3://bucket/file.jpg"
+                metadata:
+                  type: object
+                  example: {"replyTo": "550e8400-e29b-41d4-a716-446655440002"}
+                isEncrypted:
+                  type: boolean
+                  example: true
+                encryptionKeyId:
+                  type: string
+                  example: "key-12345"
+                encryptedContent:
+                  type: string
+                  example: "U2FsdGVkX1+..."
+      responses:
+        '201':
+          description: Ephemeral message sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Conversation not found
+
+  /calls/{conversationId}/start:
+    post:
+      summary: Start a call
+      description: Start a new call session in a conversation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - initiatorId
+                - participants
+              properties:
+                initiatorId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                participants:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - userId
+                      - role
+                    properties:
+                      userId:
+                        type: string
+                        format: uuid
+                        example: "550e8400-e29b-41d4-a716-446655440001"
+                      role:
+                        type: string
+                        enum: [host, participant, observer]
+                        example: participant
+      responses:
+        '201':
+          description: Call started successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallSession'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Conversation not found
+
+  /calls/{id}:
+    get:
+      summary: Get call session by ID
+      description: Retrieve a call session by its ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Call session retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallSession'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Call session not found
+    put:
+      summary: Update call session
+      description: Update an existing call session
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                participants:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/CallParticipant'
+      responses:
+        '200':
+          description: Call session updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallSession'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Call session not found
+    delete:
+      summary: End a call
+      description: End an existing call session
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Call ended successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallSession'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Call session not found
+
+  /calls/{id}/recording:
+    post:
+      summary: Add recording to call
+      description: Add a recording reference to an existing call session
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - recordingRef
+              properties:
+                recordingRef:
+                  type: string
+                  example: "s3://bucket/recording.mp4"
+      responses:
+        '200':
+          description: Recording added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallSession'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Call session not found
+
+  /calls/{id}/metrics:
+    post:
+      summary: Record call quality metrics
+      description: Record call quality metrics for QoS analysis
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - packetLoss
+                - rtt
+                - jitter
+                - bitrate
+              properties:
+                packetLoss:
+                  type: number
+                  format: float
+                  example: 2.5
+                rtt:
+                  type: integer
+                  example: 150
+                jitter:
+                  type: number
+                  format: float
+                  example: 15.2
+                bitrate:
+                  type: integer
+                  example: 128
+      responses:
+        '200':
+          description: Metrics recorded successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  qosAction:
+                    $ref: '#/components/schemas/QoSAction'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Call session not found
+    get:
+      summary: Get call quality metrics
+      description: Retrieve recent call quality metrics
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Metrics retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CallQualityMetrics'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Call session not found
+
+  /calls/{id}/qos-actions:
+    get:
+      summary: Get QoS actions
+      description: Retrieve QoS actions taken for a call session
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: QoS actions retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QoSAction'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Call session not found
+
+  /presence/{userId}:
+    get:
+      summary: Get user presence
+      description: Retrieve the presence status of a user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Presence retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Presence'
+        '401':
+          description: Unauthorized
+        '404':
+          description: User not found
+    post:
+      summary: Update user presence
+      description: Update the presence status of a user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum: [online, offline, away, invisible]
+                  example: online
+                metadata:
+                  type: object
+                  example: {"device": "mobile", "location": "home"}
+      responses:
+        '200':
+          description: Presence updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Presence'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+
+  /devices:
+    post:
+      summary: Register device
+      description: Register a device for multi-device sync
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - deviceId
+                - deviceType
+              properties:
+                deviceId:
+                  type: string
+                  example: "device-uuid-or-fingerprint"
+                deviceType:
+                  type: string
+                  enum: [mobile, desktop, web, tablet]
+                  example: "mobile"
+                deviceName:
+                  type: string
+                  example: "iPhone 12"
+                publicKey:
+                  type: string
+                  example: "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...\n-----END PUBLIC KEY-----"
+      responses:
+        '201':
+          description: Device registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+    get:
+      summary: Get user devices
+      description: Retrieve all devices registered for the user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Devices retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Device'
+        '401':
+          description: Unauthorized
+
+  /devices/{deviceId}:
+    delete:
+      summary: Revoke device
+      description: Revoke a device for multi-device sync
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "device-uuid-or-fingerprint"
+      responses:
+        '200':
+          description: Device revoked successfully
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Device not found
+
+  /devices/{deviceId}/last-seen:
+    put:
+      summary: Update device last seen
+      description: Update the last seen timestamp for a device
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "device-uuid-or-fingerprint"
+      responses:
+        '200':
+          description: Device last seen updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Device not found
+
+  /notifications/device-tokens:
+    post:
+      summary: Register device token
+      description: Register a device token for push notifications
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - deviceToken
+                - deviceType
+              properties:
+                deviceToken:
+                  type: string
+                  example: "fcm-device-token-or-apns-device-token"
+                deviceType:
+                  type: string
+                  enum: [ios, android, web]
+                  example: "ios"
+      responses:
+        '200':
+          description: Device token registered successfully
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+    delete:
+      summary: Unregister device token
+      description: Unregister a device token for push notifications
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - deviceToken
+              properties:
+                deviceToken:
+                  type: string
+                  example: "fcm-device-token-or-apns-device-token"
+      responses:
+        '200':
+          description: Device token unregistered successfully
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+
+  /webrtc/offer:
+    post:
+      summary: Create WebRTC offer
+      description: Create a WebRTC offer for initiating a call
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - conversationId
+                - sdp
+              properties:
+                conversationId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                sdp:
+                  type: string
+                  example: "v=0\r\no=- 1234567890 1 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\na=msid-semantic: WMS\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 0.0.0.0\r\na=rtcp:9 IN IP4 0.0.0.0\r\na=ice-ufrag:abc123\r\na=ice-pwd:def456\r\na=fingerprint:sha-256 00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF\r\na=setup:actpass\r\na=mid:0\r\na=sendrecv\r\na=rtcp-mux\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\na=ssrc:1234567890 cname:user1@example.com\r\n"
+      responses:
+        '201':
+          description: WebRTC offer created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  offerId:
+                    type: string
+                    format: uuid
+                    example: "550e8400-e29b-41d4-a716-446655440001"
+                  sdp:
+                    type: string
+                    example: "v=0\r\no=- 1234567890 1 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\na=msid-semantic: WMS\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 0.0.0.0\r\na=rtcp:9 IN IP4 0.0.0.0\r\na=ice-ufrag:abc123\r\na=ice-pwd:def456\r\na=fingerprint:sha-256 00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF\r\na=setup:actpass\r\na=mid:0\r\na=sendrecv\r\na=rtcp-mux\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\na=ssrc:1234567890 cname:user1@example.com\r\n"
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Conversation not found
+
+  /webrtc/answer:
+    post:
+      summary: Create WebRTC answer
+      description: Create a WebRTC answer for accepting a call
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - offerId
+                - sdp
+              properties:
+                offerId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440001"
+                sdp:
+                  type: string
+                  example: "v=0\r\no=- 1234567890 1 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\na=msid-semantic: WMS\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 0.0.0.0\r\na=rtcp:9 IN IP4 0.0.0.0\r\na=ice-ufrag:abc123\r\na=ice-pwd:def456\r\na=fingerprint:sha-256 00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF\r\na=setup:active\r\na=mid:0\r\na=sendrecv\r\na=rtcp-mux\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\na=ssrc:1234567890 cname:user1@example.com\r\n"
+      responses:
+        '201':
+          description: WebRTC answer created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  answerId:
+                    type: string
+                    format: uuid
+                    example: "550e8400-e29b-41d4-a716-446655440002"
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Offer not found
+
+  /webrtc/candidates:
+    post:
+      summary: Exchange ICE candidates
+      description: Exchange ICE candidates for NAT traversal
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - sessionId
+                - candidate
+              properties:
+                sessionId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440001"
+                candidate:
+                  type: string
+                  example: "candidate:1 1 UDP 2130706431 192.168.1.1 8998 typ host"
+      responses:
+        '200':
+          description: ICE candidate exchanged successfully
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Session not found
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        type:
+          type: string
+          enum: [direct, group]
+          example: direct
+        title:
+          type: string
+          example: "Team Discussion"
+        creatorId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        meta:
+          type: object
+          example: {"topic": "project-discussion"}
+        e2eeEnabled:
+          type: boolean
+          example: true
+        e2eePublicKey:
+          type: string
+          example: "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...\n-----END PUBLIC KEY-----"
+        e2eeKeySignature:
+          type: string
+          example: "a1b2c3d4e5f67890"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        deletedAt:
+          type: string
+          format: date-time
+          example: null
+
+    ConversationMember:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440002"
+        conversationId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        role:
+          type: string
+          enum: [admin, moderator, member]
+          example: member
+        lastReadMessageId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440003"
+        joinedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        expiresAt:
+          type: string
+          format: date-time
+          example: "2023-12-31T00:00:00Z"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440003"
+        conversationId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        senderId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        sequenceNumber:
+          type: integer
+          example: 123456
+        contentType:
+          type: string
+          enum: [text, image, video, audio, file, system]
+          example: text
+        contentRef:
+          type: string
+          example: "s3://bucket/file.jpg"
+        metadata:
+          type: object
+          example: {"replyTo": "550e8400-e29b-41d4-a716-446655440002"}
+        isEncrypted:
+          type: boolean
+          example: true
+        encryptionKeyId:
+          type: string
+          example: "key-12345"
+        encryptedContent:
+          type: string
+          example: "U2FsdGVkX1+..."
+        expiresAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:05:00Z"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        deletedAt:
+          type: string
+          format: date-time
+          example: null
+
+    MessageStatus:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440004"
+        messageId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440003"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        status:
+          type: string
+          enum: [sent, delivered, read]
+          example: read
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    CallParticipant:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        role:
+          type: string
+          enum: [host, participant, observer]
+          example: participant
+
+    CallSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440005"
+        conversationId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/CallParticipant'
+        recordingRef:
+          type: string
+          example: "s3://bucket/recording.mp4"
+        startedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        endedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:30:00Z"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    CallQualityMetrics:
+      type: object
+      properties:
+        packetLoss:
+          type: number
+          format: float
+          example: 2.5
+        rtt:
+          type: integer
+          example: 150
+        jitter:
+          type: number
+          format: float
+          example: 15.2
+        bitrate:
+          type: integer
+          example: 128
+        timestamp:
+          type: integer
+          example: 1672531200000
+
+    QoSAction:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [REDUCE_BITRATE, NOTIFY_USER, END_CALL]
+          example: REDUCE_BITRATE
+        reason:
+          type: string
+          example: "High packet loss (12.5%) for extended period"
+        severity:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+          example: MEDIUM
+        timestamp:
+          type: integer
+          example: 1672531200000
+
+    Presence:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440006"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        status:
+          type: string
+          enum: [online, offline, away, invisible]
+          example: online
+        lastSeen:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        metadata:
+          type: object
+          example: {"device": "mobile", "location": "home"}
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "device-uuid"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        deviceId:
+          type: string
+          example: "device-fingerprint-or-uuid"
+        deviceName:
+          type: string
+          example: "iPhone 12"
+        deviceType:
+          type: string
+          enum: [mobile, desktop, web, tablet]
+          example: "mobile"
+        publicKey:
+          type: string
+          example: "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...\n-----END PUBLIC KEY-----"
+        lastSeen:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        revokedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"

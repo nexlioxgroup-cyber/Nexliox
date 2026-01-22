@@ -1,0 +1,274 @@
+name: CI/CD Pipeline - Backend Services
+
+on:
+  push:
+    branches: [main, develop, staging]
+    paths:
+      - 'platforms/backend/**'
+      - '.github/workflows/backend.yml'
+      - 'docker-compose.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'platforms/backend/**'
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nexliox_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          cd platforms/backend
+          npm ci
+
+      - name: Lint
+        run: |
+          cd platforms/backend
+          npm run lint
+
+      - name: Type check
+        run: |
+          cd platforms/backend
+          npm run typecheck
+
+      - name: Run tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nexliox_test
+          REDIS_URL: redis://localhost:6379
+        run: |
+          cd platforms/backend
+          npm run test
+
+      - name: Generate coverage report
+        run: |
+          cd platforms/backend
+          npm run test:coverage
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./platforms/backend/coverage/lcov.info
+          flags: backend
+
+  security-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.x'
+
+      - name: Install security tools
+        run: |
+          pip install radon checkov trufflehog
+          # Install Syft, Grype, and Dockle via their installation scripts
+          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin
+          curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/install.sh | sh -s -- -b /usr/local/bin
+          curl -sSfL https://raw.githubusercontent.com/goodwithtech/dockle/master/install.sh | sh -s -- -b /usr/local/bin
+
+      - name: Run npm audit
+        run: |
+          cd platforms/backend
+          npm audit --audit-level=moderate
+
+      - name: OWASP Dependency Check
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: 'nexliox-backend'
+          path: './platforms/backend'
+          format: 'JSON'
+          args: >-
+            --enable-retired
+
+      - name: Radon Complexity Analysis
+        run: |
+          cd platforms/backend
+          radon cc domains/
+          radon mi domains/
+
+      - name: Checkov IAC Security Scan
+        run: |
+          cd platforms/backend
+          checkov -d .
+
+      - name: TruffleHog Secrets Scan
+        run: |
+          trufflehog git file://.
+
+      - name: Syft SBOM Generation
+        run: |
+          syft . -o json > sbom.json
+
+      - name: Grype CVE Scan
+        run: |
+          grype . -o json > vulnerabilities.json
+
+      - name: Dockle Container Scan
+        run: |
+          # Build your Docker image first (use backend Dockerfile)
+          docker build -t nexliox-backend -f docker/backend/Dockerfile docker/backend
+          dockle nexliox-backend
+
+  build-and-push:
+    needs: [lint-and-test, security-scan]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/staging')
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v4
+        with:
+          images: |
+            ${{ secrets.DOCKER_USERNAME }}/nexliox-backend
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v4
+        with:
+          context: ./platforms/backend
+          file: ./platforms/backend/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/nexliox-backend:buildcache
+          cache-to: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/nexliox-backend:buildcache,mode=max
+
+  deploy-staging:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Staging
+        env:
+          STAGING_DEPLOY_KEY: ${{ secrets.STAGING_DEPLOY_KEY }}
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$STAGING_DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H $STAGING_HOST >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key $STAGING_USER@$STAGING_HOST 'cd /app && docker-compose pull && docker-compose -f docker-compose.yml -f docker-compose.staging.yml up -d'
+
+  deploy-production:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Approve production deployment
+        run: |
+          echo "Production deployment requires manual approval"
+
+      - name: Deploy to Production
+        id: deploy
+        env:
+          PROD_DEPLOY_KEY: ${{ secrets.PROD_DEPLOY_KEY }}
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_USER: ${{ secrets.PROD_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$PROD_DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts
+          
+          # Store current version for potential rollback
+          ssh -i ~/.ssh/deploy_key $PROD_USER@$PROD_HOST 'cd /app && echo "$(date): $(git rev-parse HEAD)" >> /app/deployment_history.log'
+          
+          # Deploy new version
+          ssh -i ~/.ssh/deploy_key $PROD_USER@$PROD_HOST 'cd /app && docker-compose pull && docker-compose -f docker-compose.yml -f docker-compose.production.yml up -d'
+
+      - name: Health check
+        id: health_check
+        env:
+          PROD_API_URL: ${{ secrets.PROD_API_URL }}
+        run: |
+          for i in {1..30}; do
+            if curl -f $PROD_API_URL/health; then
+              echo "Health check passed"
+              echo "status=success" >> $GITHUB_OUTPUT
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Health check failed"
+          echo "status=failure" >> $GITHUB_OUTPUT
+          exit 1
+
+      - name: Rollback on failure
+        if: steps.health_check.outputs.status == 'failure'
+        env:
+          PROD_DEPLOY_KEY: ${{ secrets.PROD_DEPLOY_KEY }}
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_USER: ${{ secrets.PROD_USER }}
+        run: |
+          echo "Deployment failed, initiating rollback..."
+          
+          # Rollback to previous version
+          ssh -i ~/.ssh/deploy_key $PROD_USER@$PROD_HOST 'cd /app && docker-compose -f docker-compose.yml -f docker-compose.production.yml down && docker-compose -f docker-compose.yml -f docker-compose.production.yml up -d'
+          
+          # Notify about rollback
+          echo "Rollback completed. Please investigate the deployment failure."
+          exit 1

@@ -1,0 +1,280 @@
+syntax = "proto3";
+
+package chat;
+
+// Conversation service definition
+service ConversationService {
+  rpc CreateConversation(CreateConversationRequest) returns (CreateConversationResponse);
+  rpc GetConversation(GetConversationRequest) returns (GetConversationResponse);
+  rpc UpdateConversation(UpdateConversationRequest) returns (UpdateConversationResponse);
+  rpc DeleteConversation(DeleteConversationRequest) returns (DeleteConversationResponse);
+  rpc AddMember(AddMemberRequest) returns (AddMemberResponse);
+  rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
+  rpc GetMembers(GetMembersRequest) returns (GetMembersResponse);
+}
+
+// Message service definition
+service MessageService {
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
+  rpc GetMessages(GetMessagesRequest) returns (GetMessagesResponse);
+  rpc DeleteMessage(DeleteMessageRequest) returns (DeleteMessageResponse);
+  rpc UpdateMessageStatus(UpdateMessageStatusRequest) returns (UpdateMessageStatusResponse);
+  rpc GetMessageStatus(GetMessageStatusRequest) returns (GetMessageStatusResponse);
+  rpc SendEphemeralMessage(SendEphemeralMessageRequest) returns (SendEphemeralMessageResponse);
+}
+
+// Call service definition
+service CallService {
+  rpc StartCall(StartCallRequest) returns (StartCallResponse);
+  rpc EndCall(EndCallRequest) returns (EndCallResponse);
+  rpc AddRecording(AddRecordingRequest) returns (AddRecordingResponse);
+}
+
+// Presence service definition
+service PresenceService {
+  rpc UpdatePresence(UpdatePresenceRequest) returns (UpdatePresenceResponse);
+  rpc GetPresence(GetPresenceRequest) returns (GetPresenceResponse);
+}
+
+// Common message types
+message Conversation {
+  string id = 1;
+  string type = 2;
+  string title = 3;
+  string creator_id = 4;
+  map<string, string> meta = 5;
+  int64 created_at = 6;
+  int64 updated_at = 7;
+  int64 deleted_at = 8;
+}
+
+message ConversationMember {
+  string id = 1;
+  string conversation_id = 2;
+  string user_id = 3;
+  string role = 4;
+  string last_read_message_id = 5;
+  int64 joined_at = 6;
+  int64 expires_at = 7;
+  int64 created_at = 8;
+  int64 updated_at = 9;
+}
+
+message Message {
+  string id = 1;
+  string conversation_id = 2;
+  int64 sequence_number = 3;
+  string content_type = 4;
+  string content_ref = 5;
+  map<string, string> metadata = 6;
+  int64 expires_at = 7;
+  int64 created_at = 8;
+  int64 updated_at = 9;
+  int64 deleted_at = 10;
+}
+
+message MessageStatus {
+  string id = 1;
+  string message_id = 2;
+  string user_id = 3;
+  string status = 4;
+  int64 created_at = 5;
+  int64 updated_at = 6;
+}
+
+message CallSession {
+  string id = 1;
+  string conversation_id = 2;
+  repeated CallParticipant participants = 3;
+  string recording_ref = 4;
+  int64 started_at = 5;
+  int64 ended_at = 6;
+  int64 created_at = 7;
+}
+
+message CallParticipant {
+  string user_id = 1;
+  string role = 2;
+}
+
+message Presence {
+  string id = 1;
+  string user_id = 2;
+  string status = 3;
+  int64 last_seen = 4;
+  map<string, string> metadata = 5;
+  int64 created_at = 6;
+  int64 updated_at = 7;
+}
+
+// Request and response messages for ConversationService
+message CreateConversationRequest {
+  string creator_id = 1;
+  string type = 2;
+  string title = 3;
+  map<string, string> meta = 4;
+}
+
+message CreateConversationResponse {
+  Conversation conversation = 1;
+}
+
+message GetConversationRequest {
+  string id = 1;
+}
+
+message GetConversationResponse {
+  Conversation conversation = 1;
+}
+
+message UpdateConversationRequest {
+  string id = 1;
+  string title = 2;
+  map<string, string> meta = 3;
+}
+
+message UpdateConversationResponse {
+  Conversation conversation = 1;
+}
+
+message DeleteConversationRequest {
+  string id = 1;
+}
+
+message DeleteConversationResponse {
+}
+
+message AddMemberRequest {
+  string conversation_id = 1;
+  string user_id = 2;
+  string role = 3;
+}
+
+message AddMemberResponse {
+  ConversationMember member = 1;
+}
+
+message RemoveMemberRequest {
+  string conversation_id = 1;
+  string user_id = 2;
+}
+
+message RemoveMemberResponse {
+}
+
+message GetMembersRequest {
+  string conversation_id = 1;
+}
+
+message GetMembersResponse {
+  repeated ConversationMember members = 1;
+}
+
+// Request and response messages for MessageService
+message SendMessageRequest {
+  string conversation_id = 1;
+  string sender_id = 2;
+  string content_type = 3;
+  string content_ref = 4;
+  map<string, string> metadata = 5;
+}
+
+message SendMessageResponse {
+  Message message = 1;
+}
+
+message GetMessagesRequest {
+  string conversation_id = 1;
+  int32 limit = 2;
+  int32 offset = 3;
+}
+
+message GetMessagesResponse {
+  repeated Message messages = 1;
+}
+
+message DeleteMessageRequest {
+  string message_id = 1;
+}
+
+message DeleteMessageResponse {
+}
+
+message UpdateMessageStatusRequest {
+  string message_id = 1;
+  string user_id = 2;
+  string status = 3;
+}
+
+message UpdateMessageStatusResponse {
+  MessageStatus message_status = 1;
+}
+
+message GetMessageStatusRequest {
+  string message_id = 1;
+  string user_id = 2;
+}
+
+message GetMessageStatusResponse {
+  MessageStatus message_status = 1;
+}
+
+message SendEphemeralMessageRequest {
+  string conversation_id = 1;
+  string sender_id = 2;
+  string content_type = 3;
+  int32 ttl_seconds = 4;
+  string content_ref = 5;
+  map<string, string> metadata = 6;
+}
+
+message SendEphemeralMessageResponse {
+  Message message = 1;
+}
+
+// Request and response messages for CallService
+message StartCallRequest {
+  string conversation_id = 1;
+  string initiator_id = 2;
+  repeated CallParticipant participants = 3;
+}
+
+message StartCallResponse {
+  CallSession call_session = 1;
+}
+
+message EndCallRequest {
+  string id = 1;
+}
+
+message EndCallResponse {
+  CallSession call_session = 1;
+}
+
+message AddRecordingRequest {
+  string id = 1;
+  string recording_ref = 2;
+}
+
+message AddRecordingResponse {
+  CallSession call_session = 1;
+}
+
+// Request and response messages for PresenceService
+message UpdatePresenceRequest {
+  string user_id = 1;
+  string status = 2;
+  map<string, string> metadata = 3;
+}
+
+message UpdatePresenceResponse {
+  Presence presence = 1;
+}
+
+message GetPresenceRequest {
+  string user_id = 1;
+}
+
+message GetPresenceResponse {
+  Presence presence = 1;
+}

@@ -1,0 +1,1198 @@
+openapi: 3.1.0
+info:
+  title: Nexliox Story & Status Service
+  description: Ephemeral media posts service for Nexliox Platform
+  version: 1.0.0
+  contact:
+    name: Nexliox Engineering
+    email: engineering@nexliox.com
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: https://story.nexliox.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the Story & Status service
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: story-status
+
+  /metrics:
+    get:
+      summary: Metrics endpoint
+      description: Returns Prometheus metrics for monitoring
+      responses:
+        '200':
+          description: Metrics retrieved successfully
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "# HELP stories_upload_rate_total Total number of story uploads\n# TYPE stories_upload_rate_total counter\nstories_upload_rate_total{type=\"image\"} 42\n"
+
+  /stories/upload-init:
+    post:
+      summary: Initialize story upload
+      description: Initialize a new story upload process
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - type
+                - size
+              properties:
+                type:
+                  type: string
+                  enum: [image, video]
+                  example: "image"
+                size:
+                  type: integer
+                  example: 1024000
+                mimeType:
+                  type: string
+                  example: "image/jpeg"
+      responses:
+        '200':
+          description: Upload initialized successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uploadUrl:
+                    type: string
+                    example: "https://storage.nexliox.com/upload/550e8400-e29b-41d4-a716-446655440000"
+                  storyId:
+                    type: string
+                    format: uuid
+                    example: "550e8400-e29b-41d4-a716-446655440000"
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Story not found
+
+  /stories/{userId}/timeline:
+    get:
+      summary: Get user story timeline
+      description: Retrieve all active stories for a user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Stories retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stories:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Story'
+        '401':
+          description: Unauthorized
+        '404':
+          description: User not found
+
+  /stories/{storyId}:
+    get:
+      summary: Get specific story
+      description: Retrieve a specific story by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: storyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Story retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Story'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Story not found
+
+    delete:
+      summary: Delete a story
+      description: Delete a story by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: storyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Story deleted successfully
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - not owner of the story
+        '404':
+          description: Story not found
+
+  /stories/{storyId}/interact:
+    post:
+      summary: Interact with a story
+      description: Interact with a story (view, like, poll vote, etc.)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: storyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - type
+              properties:
+                type:
+                  type: string
+                  enum: [view, like, poll_vote, sticker]
+                  example: "view"
+                data:
+                  type: object
+                  example: {"pollOption": "A"}
+      responses:
+        '200':
+          description: Interaction recorded successfully
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Story not found
+
+  /stories/{storyId}/save-highlight:
+    post:
+      summary: Save story to highlights
+      description: Save a story to user's highlights
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: storyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Story saved to highlights successfully
+        '401':
+          description: Unauthorized
+        '404':
+          description: Story not found
+
+  /stories/{storyId}/block:
+    post:
+      summary: Block a story
+      description: Block a story from being viewed
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: storyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Story blocked successfully
+        '401':
+          description: Unauthorized
+        '404':
+          description: Story not found
+
+  /stories/{storyId}/unblock:
+    post:
+      summary: Unblock a story
+      description: Unblock a previously blocked story
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: storyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Story unblocked successfully
+        '401':
+          description: Unauthorized
+        '404':
+          description: Story not found
+
+  /editor/drafts:
+    post:
+      summary: Create a new draft
+      description: Create a new content draft
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - spec
+              properties:
+                spec:
+                  type: object
+                  example: {"content": "Draft content"}
+      responses:
+        '201':
+          description: Draft created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Draft'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+
+  /editor/drafts/{draftId}:
+    get:
+      summary: Get a draft
+      description: Retrieve a specific draft by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: draftId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Draft retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Draft'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Draft not found
+
+    patch:
+      summary: Update a draft
+      description: Update an existing draft
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: draftId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                spec:
+                  type: object
+                  example: {"content": "Updated draft content"}
+      responses:
+        '200':
+          description: Draft updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Draft'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Draft not found
+
+  /editor/drafts/{draftId}/extend:
+    post:
+      summary: Extend draft retention
+      description: Extend the retention period for a draft
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: draftId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Draft retention extended successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Draft retention extended successfully"
+                  draft:
+                    $ref: '#/components/schemas/Draft'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Draft not found
+
+  /editor/render-preview:
+    post:
+      summary: Render preview
+      description: Render a preview of the content
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - spec
+              properties:
+                spec:
+                  type: object
+                  example: {"content": "Content to render"}
+      responses:
+        '200':
+          description: Preview rendered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  previewUrl:
+                    type: string
+                    example: "https://storage.nexliox.com/preview/550e8400-e29b-41d4-a716-446655440000"
+                  jobId:
+                    type: string
+                    format: uuid
+                    example: "550e8400-e29b-41d4-a716-446655440000"
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+
+  /editor/assets/upload-init:
+    post:
+      summary: Initialize asset upload
+      description: Initialize a new asset upload process
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - type
+                - size
+              properties:
+                type:
+                  type: string
+                  example: "image"
+                size:
+                  type: integer
+                  example: 1024000
+                mimeType:
+                  type: string
+                  example: "image/jpeg"
+      responses:
+        '200':
+          description: Asset upload initialized successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uploadUrl:
+                    type: string
+                    example: "https://storage.nexliox.com/upload/550e8400-e29b-41d4-a716-446655440000"
+                  assetId:
+                    type: string
+                    format: uuid
+                    example: "550e8400-e29b-41d4-a716-446655440000"
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+
+  /editor/assets/complete:
+    post:
+      summary: Complete asset upload
+      description: Complete the asset upload process
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - assetId
+                - storageRef
+              properties:
+                assetId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                storageRef:
+                  type: string
+                  example: "https://storage.nexliox.com/assets/550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Asset uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Asset not found
+
+  /templates:
+    post:
+      summary: Create a new template
+      description: Create a new template
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Template'
+      responses:
+        '201':
+          description: Template created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  template:
+                    $ref: '#/components/schemas/Template'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+
+  /templates/{templateId}:
+    get:
+      summary: Get a template
+      description: Retrieve a specific template by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Template retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  template:
+                    $ref: '#/components/schemas/Template'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Template not found
+
+    patch:
+      summary: Update a template
+      description: Update an existing template
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: "Updated Template Name"
+                description:
+                  type: string
+                  example: "Updated description"
+                spec:
+                  type: object
+                  example: {"layout": "standard"}
+                isPublic:
+                  type: boolean
+                  example: true
+                category:
+                  type: string
+                  example: "entertainment"
+      responses:
+        '200':
+          description: Template updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  template:
+                    $ref: '#/components/schemas/Template'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - not owner of the template
+        '404':
+          description: Template not found
+
+    delete:
+      summary: Delete a template
+      description: Delete a template
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Template deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Template deleted successfully"
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - not owner of the template
+        '404':
+          description: Template not found
+
+  /templates/user/{userId}:
+    get:
+      summary: Get user templates
+      description: Retrieve all templates owned by a user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Templates retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  templates:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Template'
+        '401':
+          description: Unauthorized
+        '404':
+          description: User not found
+
+  /templates/public:
+    get:
+      summary: Get public templates
+      description: Retrieve all public templates
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Public templates retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  templates:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Template'
+        '401':
+          description: Unauthorized
+
+  /templates/{templateId}/use:
+    post:
+      summary: Use a template
+      description: Increment the usage count for a template
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Template usage incremented successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  template:
+                    $ref: '#/components/schemas/Template'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Template not found
+
+  /assets:
+    post:
+      summary: Create a new asset
+      description: Create a new asset
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Asset'
+      responses:
+        '201':
+          description: Asset created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  asset:
+                    $ref: '#/components/schemas/Asset'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+
+  /assets/{assetId}:
+    get:
+      summary: Get an asset
+      description: Retrieve a specific asset by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Asset retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  asset:
+                    $ref: '#/components/schemas/Asset'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Asset not found
+
+    patch:
+      summary: Update an asset
+      description: Update an existing asset
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                metadata:
+                  type: object
+                  example: {"tags": ["entertainment", "fun"]}
+                licenseInfo:
+                  type: object
+                  example: {"status": "approved", "region": "global"}
+      responses:
+        '200':
+          description: Asset updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  asset:
+                    $ref: '#/components/schemas/Asset'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Asset not found
+
+    delete:
+      summary: Delete an asset
+      description: Delete an asset
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Asset deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Asset deleted successfully"
+        '401':
+          description: Unauthorized
+        '404':
+          description: Asset not found
+
+  /assets/{assetId}/license-check:
+    post:
+      summary: Create license check job
+      description: Create a license check job for an asset
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '201':
+          description: License check job created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "License check job created"
+                  job:
+                    $ref: '#/components/schemas/AssetJob'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Asset not found
+
+  /assets/license-jobs/{jobId}:
+    get:
+      summary: Get license check job status
+      description: Get the status of a license check job
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Job status retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job:
+                    $ref: '#/components/schemas/AssetJob'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Job not found
+
+  /assets/{assetId}/license-jobs:
+    get:
+      summary: Get asset license jobs
+      description: Get all license check jobs for an asset
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Jobs retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AssetJob'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Asset not found
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Story:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        mediaRefs:
+          type: array
+          items:
+            type: string
+          example: ["https://storage.nexliox.com/media/550e8400-e29b-41d4-a716-446655440000"]
+        type:
+          type: string
+          enum: [image, video]
+          example: "image"
+        interactiveElements:
+          type: array
+          items:
+            $ref: '#/components/schemas/InteractiveElement'
+        visibility:
+          type: string
+          enum: [public, followers, private]
+          example: "public"
+        moderationStatus:
+          type: string
+          enum: [pending, approved, rejected]
+          example: "pending"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        expiresAt:
+          type: string
+          format: date-time
+          example: "2023-01-02T00:00:00Z"
+
+    InteractiveElement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        type:
+          type: string
+          enum: [poll, sticker, reaction]
+          example: "poll"
+        position:
+          type: object
+          properties:
+            x:
+              type: number
+              example: 0.5
+            y:
+              type: number
+              example: 0.5
+        data:
+          type: object
+          example: {"options": ["Option A", "Option B"]}
+
+    StoryView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        storyId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        viewerId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        viewSeconds:
+          type: number
+          example: 5.5
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    Highlight:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        storyRefs:
+          type: array
+          items:
+            type: string
+            format: uuid
+          example: ["550e8400-e29b-41d4-a716-446655440000"]
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    Draft:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        spec:
+          type: object
+          example: {"content": "Draft content"}
+        version:
+          type: integer
+          example: 1
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T01:00:00Z"
+        expiresAt:
+          type: string
+          format: date-time
+          example: "2023-02-01T00:00:00Z"
+
+    Template:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        ownerId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        name:
+          type: string
+          example: "My Template"
+        description:
+          type: string
+          example: "A sample template"
+        spec:
+          type: object
+          example: {"layout": "standard", "elements": []}
+        isPublic:
+          type: boolean
+          example: true
+        category:
+          type: string
+          example: "entertainment"
+        usageCount:
+          type: integer
+          example: 5
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    Asset:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        storageRef:
+          type: string
+          example: "https://storage.nexliox.com/assets/550e8400-e29b-41d4-a716-446655440000"
+        metadata:
+          type: object
+          example: {"width": 1920, "height": 1080}
+        licenseInfo:
+          type: object
+          example: {"status": "approved", "region": "global"}
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    AssetJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        jobType:
+          type: string
+          enum: [RENDER, LICENSE_CHECK]
+          example: "LICENSE_CHECK"
+        status:
+          type: string
+          enum: [PENDING, PROCESSING, COMPLETED, FAILED]
+          example: "COMPLETED"
+        result:
+          type: object
+          example: {"licenseStatus": "approved", "region": "global"}
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:05:00Z"

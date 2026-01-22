@@ -1,0 +1,46 @@
+{
+  "rules": [
+    {
+      "id": "NEXLIOX_JWT_SECRET",
+      "description": "Nexliox JWT Secret",
+      "pattern": "NEXLIOX_JWT_SECRET\\s*=\\s*[\"']([^\"']+)[\"']",
+      "severity": "high"
+    },
+    {
+      "id": "NEXLIOX_DB_PASSWORD",
+      "description": "Database Password",
+      "pattern": "NEXLIOX_DB_PASSWORD\\s*=\\s*[\"']([^\"']+)[\"']",
+      "severity": "high"
+    },
+    {
+      "id": "NEXLIOX_REDIS_PASSWORD",
+      "description": "Redis Password",
+      "pattern": "NEXLIOX_REDIS_PASSWORD\\s*=\\s*[\"']([^\"']+)[\"']",
+      "severity": "medium"
+    },
+    {
+      "id": "NEXLIOX_OBJECT_STORE_SECRET_KEY",
+      "description": "Object Store Secret Key",
+      "pattern": "NEXLIOX_OBJECT_STORE_SECRET_KEY\\s*=\\s*[\"']([^\"']+)[\"']",
+      "severity": "high"
+    },
+    {
+      "id": "NEXLIOX_AI_GATEWAY_API_KEY",
+      "description": "AI Gateway API Key",
+      "pattern": "NEXLIOX_AI_GATEWAY_API_KEY\\s*=\\s*[\"']([^\"']+)[\"']",
+      "severity": "high"
+    },
+    {
+      "id": "generic-api-key",
+      "description": "Generic API Key",
+      "pattern": "(?i)api[_-]?key\\s*=\\s*[\"']([^\"']+)[\"']",
+      "severity": "medium"
+    },
+    {
+      "id": "generic-secret",
+      "description": "Generic Secret",
+      "pattern": "(?i)secret\\s*=\\s*[\"']([^\"']+)[\"']",
+      "severity": "medium"
+    }
+  ]
+}

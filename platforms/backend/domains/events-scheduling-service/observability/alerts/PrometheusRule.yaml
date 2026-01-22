@@ -1,0 +1,99 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: events-scheduling-service-alerts
+  labels:
+    app: events-scheduling-service
+spec:
+  groups:
+  - name: events-scheduling-service.alerts
+    rules:
+    - alert: EventsSchedulingServiceDown
+      expr: up{job="events-scheduling-service"} == 0
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Events & Scheduling Service is down"
+        description: "Events & Scheduling Service has been down for more than 5 minutes."
+
+    - alert: HighErrorRate
+      expr: rate(http_requests_total{job="events-scheduling-service", status=~"5.."}[5m]) > 0.05
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High error rate in Events & Scheduling Service"
+        description: "Events & Scheduling Service is experiencing a high error rate (more than 5% of requests are failing)."
+
+    - alert: HighLatency
+      expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="events-scheduling-service"}[5m])) > 1
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High latency in Events & Scheduling Service"
+        description: "Events & Scheduling Service is experiencing high latency (95th percentile response time is over 1 second)."
+
+    - alert: HighCPUUsage
+      expr: rate(process_cpu_seconds_total{job="events-scheduling-service"}[5m]) > 0.8
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High CPU usage in Events & Scheduling Service"
+        description: "Events & Scheduling Service is using more than 80% of CPU."
+
+    - alert: HighMemoryUsage
+      expr: process_resident_memory_bytes{job="events-scheduling-service"} > 400 * 1024 * 1024
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High memory usage in Events & Scheduling Service"
+        description: "Events & Scheduling Service is using more than 400MB of memory."
+
+    - alert: DatabaseConnectionFailures
+      expr: rate(events_scheduling_db_connection_failures_total[5m]) > 0.1
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Database connection failures in Events & Scheduling Service"
+        description: "Events & Scheduling Service is experiencing database connection failures."
+
+    - alert: JobExecutionFailures
+      expr: rate(events_scheduling_job_execution_failures_total[5m]) > 0.1
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Job execution failures in Events & Scheduling Service"
+        description: "Events & Scheduling Service is experiencing job execution failures."
+
+    - alert: ReminderDispatchFailures
+      expr: rate(events_scheduling_reminder_dispatch_failures_total[5m]) > 0.1
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Reminder dispatch failures in Events & Scheduling Service"
+        description: "Events & Scheduling Service is experiencing reminder dispatch failures."
+
+    - alert: TicketIssuanceFailures
+      expr: rate(events_scheduling_ticket_issuance_failures_total[5m]) > 0.1
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Ticket issuance failures in Events & Scheduling Service"
+        description: "Events & Scheduling Service is experiencing ticket issuance failures."
+
+    - alert: ExpiredRSVPCleanupFailures
+      expr: rate(events_scheduling_expired_rsvp_cleanup_failures_total[5m]) > 0.1
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Expired RSVP cleanup failures in Events & Scheduling Service"
+        description: "Events & Scheduling Service is experiencing expired RSVP cleanup failures."

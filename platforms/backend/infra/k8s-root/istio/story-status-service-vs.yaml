@@ -1,0 +1,22 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: story-status-service
+  namespace: nexliox
+spec:
+  hosts:
+    - story-status-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/stories
+      route:
+        - destination:
+            host: story-status-service
+            port:
+              number: 3000
+      timeout: 30s
+      retries:
+        attempts: 3
+        perTryTimeout: 10s
+        retryOn: 5xx,reset,connect-failure

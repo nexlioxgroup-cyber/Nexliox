@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: recommendation-engine
+  labels:
+    app: recommendation-engine
+spec:
+  selector:
+    app: recommendation-engine
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+  type: ClusterIP

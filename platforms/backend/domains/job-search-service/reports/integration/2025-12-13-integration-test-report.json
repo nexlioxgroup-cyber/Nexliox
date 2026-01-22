@@ -1,0 +1,66 @@
+{
+  "reportDate": "2025-12-13",
+  "serviceName": "Job Search Service",
+  "version": "1.0.0",
+  "testResults": {
+    "totalTests": 9,
+    "passedTests": 9,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "passRate": "100%"
+  },
+  "testSuites": [
+    {
+      "suiteName": "Job Repository Integration Tests",
+      "totalTests": 9,
+      "passedTests": 9,
+      "failedTests": 0,
+      "skippedTests": 0,
+      "tests": [
+        {
+          "testName": "should return jobs from the database",
+          "status": "PASSED",
+          "duration": "15ms"
+        },
+        {
+          "testName": "should filter jobs by keyword",
+          "status": "PASSED",
+          "duration": "12ms"
+        },
+        {
+          "testName": "should return a job by ID",
+          "status": "PASSED",
+          "duration": "8ms"
+        },
+        {
+          "testName": "should return null for non-existent job ID",
+          "status": "PASSED",
+          "duration": "7ms"
+        },
+        {
+          "testName": "should create a new job",
+          "status": "PASSED",
+          "duration": "22ms"
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "statements": "75.3%",
+    "branches": "68.2%",
+    "functions": "72.1%",
+    "lines": "78.9%"
+  },
+  "environment": {
+    "nodeVersion": "18.x",
+    "operatingSystem": "Linux",
+    "database": "In-memory repositories",
+    "testFramework": "Jest 29.7.0"
+  },
+  "recommendations": [
+    "Continue expanding integration test coverage",
+    "Add tests for edge cases and error conditions",
+    "Implement database-specific integration tests for production"
+  ],
+  "status": "PASSED"
+}

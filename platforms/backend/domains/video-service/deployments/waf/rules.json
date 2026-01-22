@@ -1,0 +1,65 @@
+{
+  "rules": [
+    {
+      "id": "VIDEO_001",
+      "name": "Block malicious video upload",
+      "description": "Prevent upload of videos with malicious content",
+      "severity": "high",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "file_extension",
+          "operator": "in",
+          "value": [".exe", ".bat", ".cmd", ".scr", ".com", ".pif", ".application"]
+        }
+      ],
+      "action": "block"
+    },
+    {
+      "id": "VIDEO_002",
+      "name": "Rate limit video uploads",
+      "description": "Limit the number of video uploads per user per hour",
+      "severity": "medium",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "rate_limit",
+          "operator": "greater_than",
+          "value": 10,
+          "window": "1h"
+        }
+      ],
+      "action": "throttle"
+    },
+    {
+      "id": "VIDEO_003",
+      "name": "Block large video files",
+      "description": "Prevent upload of videos larger than allowed limit",
+      "severity": "medium",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "file_size",
+          "operator": "greater_than",
+          "value": "5GB"
+        }
+      ],
+      "action": "block"
+    },
+    {
+      "id": "VIDEO_004",
+      "name": "Block unsupported video formats",
+      "description": "Prevent upload of videos in unsupported formats",
+      "severity": "low",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "file_extension",
+          "operator": "not_in",
+          "value": [".mp4", ".avi", ".mov", ".wmv", ".flv", ".webm", ".mkv"]
+        }
+      ],
+      "action": "block"
+    }
+  ]
+}

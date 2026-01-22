@@ -1,0 +1,149 @@
+# Production values for help-support-service
+
+replicaCount: 2
+
+image:
+  repository: nexliox/help-support-service
+  pullPolicy: Always
+  tag: "v1.0.0"
+
+serviceAccount:
+  create: true
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/HelpSupportServiceRole
+  name: help-support-service-account
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "3011"
+
+podSecurityContext:
+  fsGroup: 2000
+
+securityContext:
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1000
+
+service:
+  type: ClusterIP
+  port: 3011
+
+ingress:
+  enabled: true
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    kubernetes.io/tls-acme: "true"
+  hosts:
+    - host: help.nexliox.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: help-nexliox-com-tls
+      hosts:
+        - help.nexliox.com
+
+resources:
+  limits:
+    cpu: 300m
+    memory: 256Mi
+  requests:
+    cpu: 150m
+    memory: 128Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 75
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector:
+  node-type: backend
+
+tolerations:
+  - key: backend
+    operator: Equal
+    value: "true"
+    effect: NoSchedule
+
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      podAffinityTerm:
+        labelSelector:
+          matchExpressions:
+          - key: app.kubernetes.io/name
+            operator: In
+            values:
+            - help-support-service
+        topologyKey: kubernetes.io/hostname
+
+env:
+  - name: NODE_ENV
+    value: production
+  - name: PORT
+    value: "3011"
+  - name: HOST
+    value: "0.0.0.0"
+  - name: DB_HOST
+    value: "help-support-db.cluster-ro.us-east-1.rds.amazonaws.com"
+  - name: DB_PORT
+    value: "5432"
+  - name: DB_NAME
+    value: "help_support_prod"
+  - name: DB_USER
+    value: "help_support_user"
+  - name: DB_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: help-support-db-secret
+        key: password
+  - name: DB_SSL
+    value: "true"
+  - name: DB_MAX_CONNECTIONS
+    value: "15"
+  - name: REDIS_HOST
+    value: "help-support-redis.clustercfg.use1.cache.amazonaws.com"
+  - name: REDIS_PORT
+    value: "6379"
+  - name: REDIS_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: help-support-redis-secret
+        key: password
+  - name: KAFKA_BROKERS
+    value: "kafka-bootstrap.kafka.svc.cluster.local:9092"
+  - name: KAFKA_CLIENT_ID
+    value: "help-support-service"
+  - name: JWT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: help-support-jwt-secret
+        key: secret
+  - name: JWT_EXPIRATION
+    value: "24h"
+  - name: RATE_LIMIT_MAX
+    value: "100"
+  - name: RATE_LIMIT_WINDOW
+    value: "1 minute"
+  - name: SLA_DEFAULT_TIER
+    value: "premium"
+  - name: SLA_AUTO_CLOSE_DAYS
+    value: "7"
+  - name: SLA_CHECK_INTERVAL
+    value: "10"
+  - name: LOG_LEVEL
+    value: "warn"
+  - name: OPENAI_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: help-support-openai-secret
+        key: api-key
+  - name: EMBEDDING_SERVICE_URL
+    value: "http://embedding-service.ml.svc.cluster.local:8000/embed"

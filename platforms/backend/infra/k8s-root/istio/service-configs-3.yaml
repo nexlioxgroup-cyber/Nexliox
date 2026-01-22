@@ -1,0 +1,214 @@
+---
+# Knowledge QA Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: knowledge-qa-service
+  namespace: nexliox
+spec:
+  hosts:
+    - knowledge-qa-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/qa
+      route:
+        - destination:
+            host: knowledge-qa-service
+            port:
+              number: 3000
+      timeout: 30s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: knowledge-qa-service
+  namespace: nexliox
+spec:
+  host: knowledge-qa-service
+  trafficPolicy:
+    connectionPool:
+      http:
+        http2MaxRequests: 800
+    loadBalancer:
+      simple: ROUND_ROBIN
+---
+# Help Support Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: help-support-service
+  namespace: nexliox
+spec:
+  hosts:
+    - help-support-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/support
+      route:
+        - destination:
+            host: help-support-service
+            port:
+              number: 3000
+      timeout: 30s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: help-support-service
+  namespace: nexliox
+spec:
+  host: help-support-service
+  trafficPolicy:
+    connectionPool:
+      http:
+        http2MaxRequests: 600
+    loadBalancer:
+      simple: ROUND_ROBIN
+---
+# Creator Studio Analytics Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: creator-studio-analytics-service
+  namespace: nexliox
+spec:
+  hosts:
+    - creator-studio-analytics-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/analytics
+      route:
+        - destination:
+            host: creator-studio-analytics-service
+            port:
+              number: 3000
+      timeout: 40s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: creator-studio-analytics-service
+  namespace: nexliox
+spec:
+  host: creator-studio-analytics-service
+  trafficPolicy:
+    connectionPool:
+      http:
+        http2MaxRequests: 500
+    loadBalancer:
+      simple: ROUND_ROBIN
+---
+# User Notification Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: user-notification-service
+  namespace: nexliox
+spec:
+  hosts:
+    - user-notification-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/notifications
+      route:
+        - destination:
+            host: user-notification-service
+            port:
+              number: 3000
+      timeout: 30s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: user-notification-service
+  namespace: nexliox
+spec:
+  host: user-notification-service
+  trafficPolicy:
+    connectionPool:
+      http:
+        http2MaxRequests: 1000
+    loadBalancer:
+      simple: ROUND_ROBIN
+---
+# User Settings Privacy Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: user-settings-privacy-service
+  namespace: nexliox
+spec:
+  hosts:
+    - user-settings-privacy-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/settings
+      route:
+        - destination:
+            host: user-settings-privacy-service
+            port:
+              number: 3000
+      timeout: 30s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: user-settings-privacy-service
+  namespace: nexliox
+spec:
+  host: user-settings-privacy-service
+  trafficPolicy:
+    connectionPool:
+      http:
+        http2MaxRequests: 600
+    loadBalancer:
+      simple: ROUND_ROBIN
+---
+# AI Gateway (Stateless, high throughput)
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: ai-gateway
+  namespace: nexliox
+spec:
+  hosts:
+    - ai-gateway
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/ai
+      route:
+        - destination:
+            host: ai-gateway
+            port:
+              number: 3000
+      timeout: 60s
+      retries:
+        attempts: 2
+        perTryTimeout: 30s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: ai-gateway
+  namespace: nexliox
+spec:
+  host: ai-gateway
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 500
+      http:
+        http2MaxRequests: 5000
+        h2UpgradePolicy: UPGRADE
+    loadBalancer:
+      simple: ROUND_ROBIN
+    outlierDetection:
+      consecutiveErrors: 10
+      interval: 30s
+      baseEjectionTime: 60s

@@ -1,0 +1,132 @@
+{
+  "rules": [
+    {
+      "id": "1001",
+      "name": "Block SQL Injection Attempts",
+      "description": "Block common SQL injection patterns",
+      "priority": 1,
+      "action": "block",
+      "matchConditions": [
+        {
+          "matchVariable": "RequestBody",
+          "operator": "contains",
+          "selector": "union.*select|insert.*into|update.*set|delete.*from|drop.*table|create.*table|alter.*table"
+        }
+      ]
+    },
+    {
+      "id": "1002",
+      "name": "Block XSS Attempts",
+      "description": "Block common XSS patterns",
+      "priority": 1,
+      "action": "block",
+      "matchConditions": [
+        {
+          "matchVariable": "RequestBody",
+          "operator": "contains",
+          "selector": "<script|javascript:|onload=|onerror=|onclick="
+        }
+      ]
+    },
+    {
+      "id": "1003",
+      "name": "Block Path Traversal",
+      "description": "Block path traversal attempts",
+      "priority": 1,
+      "action": "block",
+      "matchConditions": [
+        {
+          "matchVariable": "RequestUri",
+          "operator": "contains",
+          "selector": "..\\/|..\\\\|%2e%2e%2f|%2e%2e%5c"
+        }
+      ]
+    },
+    {
+      "id": "1004",
+      "name": "Rate Limit Follow Requests",
+      "description": "Limit follow requests to prevent abuse",
+      "priority": 2,
+      "action": "rate_limit",
+      "matchConditions": [
+        {
+          "matchVariable": "RequestUri",
+          "operator": "equals",
+          "selector": "/graph/follow"
+        }
+      ],
+      "rateLimit": {
+        "count": 50,
+        "interval": "1m"
+      }
+    },
+    {
+      "id": "1005",
+      "name": "Rate Limit Block Requests",
+      "description": "Limit block requests to prevent abuse",
+      "priority": 2,
+      "action": "rate_limit",
+      "matchConditions": [
+        {
+          "matchVariable": "RequestUri",
+          "operator": "equals",
+          "selector": "/graph/block"
+        }
+      ],
+      "rateLimit": {
+        "count": 100,
+        "interval": "1m"
+      }
+    },
+    {
+      "id": "1006",
+      "name": "Block Malformed JSON",
+      "description": "Block requests with malformed JSON",
+      "priority": 3,
+      "action": "block",
+      "matchConditions": [
+        {
+          "matchVariable": "RequestHeader",
+          "operator": "equals",
+          "selector": "content-type",
+          "value": "application/json"
+        },
+        {
+          "matchVariable": "RequestBody",
+          "operator": "regex",
+          "selector": "^(?!\\{.*\\}$|\\[.*\\]$).*"
+        }
+      ]
+    },
+    {
+      "id": "1007",
+      "name": "Block Large Payloads",
+      "description": "Block requests with payloads larger than 1MB",
+      "priority": 3,
+      "action": "block",
+      "matchConditions": [
+        {
+          "matchVariable": "RequestHeader",
+          "operator": "greater_than",
+          "selector": "content-length",
+          "value": "1048576"
+        }
+      ]
+    },
+    {
+      "id": "1008",
+      "name": "Block Suspicious User Agents",
+      "description": "Block requests from suspicious user agents",
+      "priority": 4,
+      "action": "block",
+      "matchConditions": [
+        {
+          "matchVariable": "RequestHeader",
+          "operator": "contains",
+          "selector": "user-agent",
+          "value": "curl|wget|python-requests|java|bot|crawler"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Auth Service Dashboard",
+    "tags": ["auth", "nexliox"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "5s",
+    "rows": [
+      {
+        "title": "Overview",
+        "panels": [
+          {
+            "title": "Auth Requests",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(auth_requests_total[5m])",
+                "legendFormat": "Requests/sec"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Requests/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "Auth Latency (p95)",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "auth_request_duration_seconds{quantile=\"0.95\"}",
+                "legendFormat": "Latency (p95)"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Seconds"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Authentication",
+        "panels": [
+          {
+            "title": "Login Success Rate",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(auth_login_success_total[5m])",
+                "legendFormat": "Success"
+              },
+              {
+                "expr": "rate(auth_login_failure_total[5m])",
+                "legendFormat": "Failure"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Requests/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "OTP Delivery Success Rate",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(auth_otp_sent_total[5m])",
+                "legendFormat": "Sent"
+              },
+              {
+                "expr": "rate(auth_otp_delivery_success_total[5m])",
+                "legendFormat": "Delivered"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Requests/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Tokens",
+        "panels": [
+          {
+            "title": "Token Refresh Errors",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(auth_token_refresh_errors_total[5m])",
+                "legendFormat": "Refresh Errors"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Errors/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "Active Sessions",
+            "type": "stat",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "auth_sessions_active_count",
+                "legendFormat": "Active Sessions"
+              }
+            ],
+            "options": {
+              "reduceOptions": {
+                "calcs": ["last"]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "title": "Security",
+        "panels": [
+          {
+            "title": "Failed Login Attempts",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(auth_login_failure_total[5m])",
+                "legendFormat": "Failed Logins"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Attempts/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          },
+          {
+            "title": "Suspicious Activity Rate",
+            "type": "graph",
+            "datasource": "Prometheus",
+            "targets": [
+              {
+                "expr": "rate(auth_suspicious_activity_total[5m])",
+                "legendFormat": "Suspicious Activity"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Events/sec"
+              },
+              {
+                "format": "short"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

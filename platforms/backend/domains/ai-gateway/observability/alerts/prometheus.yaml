@@ -1,0 +1,56 @@
+groups:
+  - name: ai-gateway-alerts
+    rules:
+      - alert: HighErrorRate
+        expr: rate(ai_error_total[5m]) / rate(ai_request_total[5m]) > 0.02
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate in AI Gateway"
+          description: "The error rate for {{ $labels.service }} is {{ $value }}%"
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, sum(rate(ai_request_duration_seconds_bucket[5m])) by (le, service)) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High latency in AI Gateway"
+          description: "The 95th percentile latency for {{ $labels.service }} is {{ $value }} seconds"
+
+      - alert: ModelDriftDetected
+        expr: ai_model_drift_score > 0.2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Model drift detected"
+          description: "Model {{ $labels.model }} has drifted with score {{ $value }}"
+
+      - alert: ServiceDown
+        expr: up{job="ai-gateway"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "AI Gateway service is down"
+          description: "The AI Gateway service is not responding"
+
+      - alert: HighMemoryUsage
+        expr: process_resident_memory_bytes{job="ai-gateway"} / 1024 / 1024 > 500
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "AI Gateway memory usage is {{ $value }} MB"
+
+      - alert: HighCPUUsage
+        expr: rate(process_cpu_seconds_total{job="ai-gateway"}[5m]) > 0.8
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage"
+          description: "AI Gateway CPU usage is {{ $value }}%"

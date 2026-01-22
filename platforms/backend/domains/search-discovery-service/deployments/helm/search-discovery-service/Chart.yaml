@@ -1,0 +1,18 @@
+apiVersion: v2
+name: search-discovery-service
+description: Search & Discovery Service for Nexliox - Unified search across content types with semantic ranking
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - search
+  - discovery
+  - nexliox
+  - elasticsearch
+  - autocomplete
+home: https://nexliox.com
+sources:
+  - https://github.com/nexliox/search-discovery-service
+maintainers:
+  - name: Nexliox Engineering
+    email: engineering@nexliox.com

@@ -1,0 +1,338 @@
+openapi: 3.1.0
+info:
+  title: Nexliox Auth Service
+  description: Authentication and Identity Management Service for Nexliox Platform
+  version: 1.0.0
+  contact:
+    name: Nexliox Engineering
+    email: engineering@nexliox.com
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: https://auth.nexliox.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the Auth service
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: auth
+
+  /auth/signup:
+    post:
+      summary: User registration
+      description: Register a new user with phone number and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - phone
+                - password
+              properties:
+                phone:
+                  type: string
+                  example: "+1234567890"
+                password:
+                  type: string
+                  example: "SecurePass123!"
+                email:
+                  type: string
+                  format: email
+                  example: "user@example.com"
+                username:
+                  type: string
+                  example: "username123"
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          description: Invalid request data
+        '409':
+          description: Phone number or email already exists
+
+  /auth/verify-otp:
+    post:
+      summary: Verify OTP
+      description: Verify the OTP sent to user's phone number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - phone
+                - code
+              properties:
+                phone:
+                  type: string
+                  example: "+1234567890"
+                code:
+                  type: string
+                  example: "123456"
+      responses:
+        '200':
+          description: OTP verified successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  verified:
+                    type: boolean
+                    example: true
+        '400':
+          description: Invalid OTP or request data
+        '404':
+          description: OTP request not found
+
+  /auth/login:
+    post:
+      summary: User login
+      description: Authenticate user with phone number and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - phone
+                - password
+              properties:
+                phone:
+                  type: string
+                  example: "+1234567890"
+                password:
+                  type: string
+                  example: "SecurePass123!"
+      responses:
+        '200':
+          description: User authenticated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  refreshToken:
+                    type: string
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Invalid credentials
+        '423':
+          description: Account locked
+
+  /auth/token/refresh:
+    post:
+      summary: Refresh access token
+      description: Obtain a new access token using a refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - refreshToken
+              properties:
+                refreshToken:
+                  type: string
+                  example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+      responses:
+        '200':
+          description: Tokens refreshed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  refreshToken:
+                    type: string
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        '400':
+          description: Invalid request data
+        '401':
+          description: Invalid or expired refresh token
+
+  /auth/logout:
+    post:
+      summary: User logout
+      description: Invalidate user session
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: User logged out successfully
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+
+  /auth/sessions:
+    get:
+      summary: Get user sessions
+      description: Retrieve all active sessions for the authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Sessions retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuthSession'
+        '401':
+          description: Unauthorized
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        phone:
+          type: string
+          example: "+1234567890"
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        username:
+          type: string
+          example: "username123"
+        verified:
+          type: boolean
+          example: false
+        kycStatus:
+          type: string
+          enum: [not_submitted, pending, verified, rejected]
+          example: "not_submitted"
+        role:
+          type: string
+          enum: [user, admin, moderator]
+          example: "user"
+        status:
+          type: string
+          enum: [active, inactive, suspended, deleted]
+          example: "active"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    AuthSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        deviceId:
+          type: string
+          example: "device-identifier"
+        deviceMetadata:
+          type: object
+          properties:
+            userAgent:
+              type: string
+              example: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            platform:
+              type: string
+              example: "Windows"
+            browser:
+              type: string
+              example: "Chrome"
+            os:
+              type: string
+              example: "Windows 10"
+            deviceType:
+              type: string
+              example: "desktop"
+        ipHash:
+          type: string
+          example: "hashed-ip-address"
+        userAgentHash:
+          type: string
+          example: "hashed-user-agent"
+        refreshTokenHash:
+          type: string
+          example: "hashed-refresh-token"
+        expiresAt:
+          type: string
+          format: date-time
+          example: "2023-01-02T00:00:00Z"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"

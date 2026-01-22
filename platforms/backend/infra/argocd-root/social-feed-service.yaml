@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nexliox-social-feed-service
+  namespace: argocd
+spec:
+  project: default
+  
+  source:
+    repoURL: https://github.com/nexliox/nexliox-platform.git
+    targetRevision: HEAD
+    path: nexliox-backend/infra/helm/social-feed-service
+    
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nexliox
+    
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+    
+  ignoreDifferences:
+  - group: apps
+    kind: Deployment
+    jsonPointers:
+    - /spec/replicas

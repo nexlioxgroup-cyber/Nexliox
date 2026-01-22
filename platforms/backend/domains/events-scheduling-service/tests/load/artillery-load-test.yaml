@@ -1,0 +1,72 @@
+config:
+  target: "http://localhost:3000"
+  phases:
+    - duration: 60
+      arrivalRate: 5
+      name: "Warm up"
+    - duration: 120
+      arrivalRate: 5
+      rampTo: 50
+      name: "Ramp up load"
+    - duration: 60
+      arrivalRate: 50
+      name: "Sustained max load"
+  variables:
+    eventTitles:
+      - "Artillery Load Test Event 1"
+      - "Artillery Load Test Event 2"
+      - "Artillery Load Test Event 3"
+    eventDescriptions:
+      - "Load test event description from Artillery"
+      - "Another load test event description"
+    hostIds:
+      - "artillery-host-1"
+      - "artillery-host-2"
+      - "artillery-host-3"
+  processor: "./test-data.js"
+
+scenarios:
+  - name: "Health Check"
+    flow:
+      - loop:
+          - get:
+              url: "/health"
+              capture:
+                - json: "$.status"
+                  as: "healthStatus"
+          - think: 1
+        count: 10
+
+  - name: "Event Management Flow"
+    flow:
+      - loop:
+          - post:
+              url: "/events"
+              json:
+                title: "{{ eventTitles[$randomInt(0,2)] }} {{ $randomNumber() }}"
+                description: "{{ eventDescriptions[$randomInt(0,1)] }}"
+                isPaid: "{{ $randomBoolean() }}"
+                hostId: "{{ hostIds[$randomInt(0,2)] }}"
+                eventType: "{{ $randomChoice('public', 'private', 'community') }}"
+                location: "Test Location {{ $randomString(5) }}"
+                startTime: "{{ $randomFutureDate(1, 'days') }}"
+                endTime: "{{ $randomFutureDate(2, 'days') }}"
+              capture:
+                - json: "$.id"
+                  as: "eventId"
+          - get:
+              url: "/events/{{ eventId }}"
+          - patch:
+              url: "/events/{{ eventId }}"
+              json:
+                title: "Updated {{ eventTitles[$randomInt(0,2)] }} {{ $randomNumber() }}"
+          - think: 1
+        count: 5
+
+  - name: "High Frequency Requests"
+    flow:
+      - loop:
+          - get:
+              url: "/health"
+          - think: 0.1
+        count: 100

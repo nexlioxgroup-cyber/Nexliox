@@ -1,0 +1,50 @@
+{
+  "rules": [
+    {
+      "id": "PROFILE_001",
+      "name": "Block malicious profile content",
+      "description": "Prevent creation of profiles with malicious content",
+      "severity": "high",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "regex",
+          "operator": "match",
+          "value": ".*(script|javascript|vbscript|onload|onerror).*"
+        }
+      ],
+      "action": "block"
+    },
+    {
+      "id": "PROFILE_002",
+      "name": "Rate limit profile updates",
+      "description": "Limit the number of profile updates per user per hour",
+      "severity": "medium",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "rate_limit",
+          "operator": "greater_than",
+          "value": 10,
+          "window": "1h"
+        }
+      ],
+      "action": "throttle"
+    },
+    {
+      "id": "PROFILE_003",
+      "name": "Block offensive profile content",
+      "description": "Prevent creation of profiles with offensive content",
+      "severity": "medium",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "regex",
+          "operator": "match",
+          "value": ".*(offensive|inappropriate|banned).*"
+        }
+      ],
+      "action": "block"
+    }
+  ]
+}

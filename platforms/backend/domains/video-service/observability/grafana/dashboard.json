@@ -1,0 +1,160 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Video Service",
+    "tags": ["nexliox", "video"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "panels": [
+      {
+        "id": 1,
+        "type": "graph",
+        "title": "Upload Success Rate",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "video_upload_success_rate",
+            "legendFormat": "Upload Success Rate"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "type": "graph",
+        "title": "Transcoding Job Duration",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "video_transcoding_duration_seconds",
+            "legendFormat": "Transcoding Duration"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "type": "graph",
+        "title": "Video View Count",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "video_view_count",
+            "legendFormat": "Views per Second"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "type": "graph",
+        "title": "Manifest Request Latency",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "video_manifest_request_latency_seconds",
+            "legendFormat": "Request Latency"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "type": "graph",
+        "title": "Copyright Match Detection Rate",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "video_copyright_match_rate",
+            "legendFormat": "Matches per Second"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "type": "graph",
+        "title": "Video Processing Queue Length",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "video_processing_queue_length",
+            "legendFormat": "Queue Length"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "type": "graph",
+        "title": "Storage Usage",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "video_storage_usage_bytes",
+            "legendFormat": "Storage Used"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "type": "graph",
+        "title": "Error Rate",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "video_error_rate",
+            "legendFormat": "Errors per Second"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "type": "graph",
+        "title": "Transcoding Success Rate",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "video_transcode_success_rate",
+            "legendFormat": "Success Rate"
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "type": "graph",
+        "title": "Service Availability",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "video_service_availability",
+            "legendFormat": "Availability"
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "type": "graph",
+        "title": "Fingerprint Match Latency",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "video_fingerprint_match_duration_seconds",
+            "legendFormat": "Match Duration"
+          }
+        ]
+      },
+      {
+        "id": 12,
+        "type": "graph",
+        "title": "Credited Views vs Total Views",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "video_credited_views_count",
+            "legendFormat": "Credited Views"
+          },
+          {
+            "expr": "video_total_views_count",
+            "legendFormat": "Total Views"
+          }
+        ]
+      }
+    ]
+  }
+}

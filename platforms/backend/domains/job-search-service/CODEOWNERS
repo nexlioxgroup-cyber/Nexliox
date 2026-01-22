@@ -1,0 +1,44 @@
+# Job Search Service Code Owners
+
+# Default owners
+* @nexliox/job-search-team
+
+# Core service files
+src/main.ts @nexliox/job-search-team @nexliox/architecture-team
+src/bootstrap/* @nexliox/job-search-team @nexliox/architecture-team
+
+# Domain layer
+src/domain/* @nexliox/job-search-team
+
+# Application layer
+src/application/* @nexliox/job-search-team
+
+# Infrastructure layer
+src/infrastructure/* @nexliox/job-search-team @nexliox/devops-team
+
+# Presentation layer
+src/presentation/* @nexliox/job-search-team
+
+# Database migrations
+migrations/* @nexliox/job-search-team @nexliox/devops-team
+
+# API specification
+api/* @nexliox/job-search-team @nexliox/architecture-team
+
+# Documentation
+docs/* @nexliox/job-search-team @nexliox/technical-writers
+
+# Tests
+tests/* @nexliox/job-search-team
+
+# Deployment
+deploy/* @nexliox/job-search-team @nexliox/devops-team
+
+# CI/CD
+.github/workflows/* @nexliox/job-search-team @nexliox/devops-team
+
+# Observability
+observability/* @nexliox/job-search-team @nexliox/sre-team
+
+# Security
+security/* @nexliox/security-team

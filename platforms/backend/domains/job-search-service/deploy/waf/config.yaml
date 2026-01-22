@@ -1,0 +1,78 @@
+# WAF Configuration for Auth Service
+name: job-search-service-waf
+description: Web Application Firewall configuration for Auth Service
+
+# General settings
+enabled: true
+logging:
+  enabled: true
+  level: info
+  format: json
+
+# Rules configuration
+rulesFile: rules.json
+
+# Rate limiting
+rateLimiting:
+  enabled: true
+  defaultLimit: 1000
+  defaultWindow: 3600
+  burstMultiplier: 2
+
+# IP reputation
+ipReputation:
+  enabled: true
+  provider: "internal"
+  threshold: 70
+
+# Content filtering
+contentFiltering:
+  enabled: true
+  maxBodySize: 10240  # 10KB
+  maxHeaderSize: 8192  # 8KB
+  maxPathLength: 2048  # 2KB
+
+# Security headers
+securityHeaders:
+  enabled: true
+  headers:
+    - name: X-Content-Type-Options
+      value: nosniff
+    - name: X-Frame-Options
+      value: DENY
+    - name: X-XSS-Protection
+      value: "1; mode=block"
+    - name: Strict-Transport-Security
+      value: "max-age=31536000; includeSubDomains"
+    - name: Content-Security-Policy
+      value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'"
+
+# CORS settings
+cors:
+  enabled: true
+  allowedOrigins:
+    - "https://app.nexliox.com"
+    - "https://admin.nexliox.com"
+  allowedMethods:
+    - GET
+    - POST
+    - PUT
+    - DELETE
+    - OPTIONS
+  allowedHeaders:
+    - Content-Type
+    - Authorization
+    - X-Requested-With
+  maxAge: 86400
+
+# Bot protection
+botProtection:
+  enabled: true
+  challengeType: captcha
+  challengeThreshold: 5
+
+# Monitoring
+monitoring:
+  enabled: true
+  metricsEndpoint: /metrics/waf
+  healthEndpoint: /health/waf

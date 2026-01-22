@@ -1,0 +1,18 @@
+# deployment/k8s/istio/ai-gateway-ap.yaml
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: ai-gateway
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: ai-gateway
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/nexliox/sa/*"]
+      to:
+        - operation:
+            methods: ["GET", "POST", "PUT", "DELETE"]
+            paths: ["/api/v1/*"]

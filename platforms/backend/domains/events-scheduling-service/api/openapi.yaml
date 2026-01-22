@@ -1,0 +1,1219 @@
+openapi: 3.1.0
+info:
+  title: Nexliox Events & Scheduling Service
+  description: Calendar, ticketing, and scheduled flows management for Nexliox Platform
+  version: 1.0.0
+  contact:
+    name: Nexliox Engineering
+    email: engineering@nexliox.com
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: https://events-scheduling.nexliox.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the Events & Scheduling service
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: events-scheduling
+
+  /health/detailed:
+    get:
+      summary: Detailed health check endpoint
+      description: Returns detailed health status including system metrics
+      responses:
+        '200':
+          description: Service is healthy with detailed information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: events-scheduling
+                  version:
+                    type: string
+                    example: 1.0.0
+                  uptime:
+                    type: number
+                    example: 3600
+                  memory:
+                    type: object
+                    properties:
+                      rss:
+                        type: number
+                        example: 123456789
+                      heapTotal:
+                        type: number
+                        example: 987654321
+                      heapUsed:
+                        type: number
+                        example: 456789123
+                      external:
+                        type: number
+                        example: 789123456
+                  cpu:
+                    type: object
+                    properties:
+                      user:
+                        type: number
+                        example: 123456
+                      system:
+                        type: number
+                        example: 789012
+
+  /events:
+    post:
+      summary: Create event
+      description: Create a new event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - hostId
+                - eventType
+                - startTime
+                - endTime
+              properties:
+                title:
+                  type: string
+                  example: "Team Meeting"
+                description:
+                  type: string
+                  example: "Weekly team meeting"
+                isPaid:
+                  type: boolean
+                  example: false
+                recurrenceSpec:
+                  type: string
+                  example: "RRULE:FREQ=WEEKLY;BYDAY=MO"
+                hostId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                eventType:
+                  type: string
+                  enum: [public, private, community]
+                  example: "public"
+                location:
+                  type: string
+                  example: "Conference Room A"
+                startTime:
+                  type: string
+                  format: date-time
+                  example: "2025-12-01T10:00:00Z"
+                endTime:
+                  type: string
+                  format: date-time
+                  example: "2025-12-01T11:00:00Z"
+      responses:
+        '201':
+          description: Event created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          description: Invalid request data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Invalid request data"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Internal server error"
+
+  /events/{id}:
+    get:
+      summary: Get event by ID
+      description: Retrieve an event by its ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Event retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Forbidden"
+        '404':
+          description: Event not found
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Internal server error"
+    patch:
+      summary: Update event
+      description: Update an existing event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: "Team Meeting"
+                description:
+                  type: string
+                  example: "Weekly team meeting"
+                isPaid:
+                  type: boolean
+                  example: false
+                recurrenceSpec:
+                  type: string
+                  example: "RRULE:FREQ=WEEKLY;BYDAY=MO"
+                hostId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                status:
+                  type: string
+                  enum: [draft, published, cancelled, completed]
+                  example: "published"
+                eventType:
+                  type: string
+                  enum: [public, private, community]
+                  example: "public"
+                location:
+                  type: string
+                  example: "Conference Room A"
+                startTime:
+                  type: string
+                  format: date-time
+                  example: "2025-12-01T10:00:00Z"
+                endTime:
+                  type: string
+                  format: date-time
+                  example: "2025-12-01T11:00:00Z"
+      responses:
+        '200':
+          description: Event updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '404':
+          description: Event not found
+        '400':
+          description: Invalid request data
+    delete:
+      summary: Delete event
+      description: Delete an event by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Event deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Event deleted successfully"
+        '404':
+          description: Event not found
+
+  /events/{id}/publish:
+    post:
+      summary: Publish event
+      description: Publish an event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Event published successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '404':
+          description: Event not found
+
+  /events/{id}/cancel:
+    post:
+      summary: Cancel event
+      description: Cancel an event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Event cancelled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '404':
+          description: Event not found
+
+  /events/{id}/complete:
+    post:
+      summary: Complete event
+      description: Mark an event as completed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Event completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '404':
+          description: Event not found
+
+  /events/{eventId}/rsvp:
+    post:
+      summary: Create RSVP
+      description: Create an RSVP for an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userId
+                - expiresAt
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                expiresAt:
+                  type: string
+                  format: date-time
+                  example: "2025-12-01T09:00:00Z"
+      responses:
+        '201':
+          description: RSVP created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RSVP'
+        '400':
+          description: Invalid request data
+
+  /rsvps/{id}:
+    get:
+      summary: Get RSVP by ID
+      description: Retrieve an RSVP by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: RSVP retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RSVP'
+        '404':
+          description: RSVP not found
+    patch:
+      summary: Update RSVP
+      description: Update an existing RSVP
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                eventId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                userId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                status:
+                  type: string
+                  enum: [pending, confirmed, cancelled]
+                  example: "confirmed"
+                expiresAt:
+                  type: string
+                  format: date-time
+                  example: "2025-12-01T09:00:00Z"
+      responses:
+        '200':
+          description: RSVP updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RSVP'
+        '404':
+          description: RSVP not found
+        '400':
+          description: Invalid request data
+    delete:
+      summary: Delete RSVP
+      description: Delete an RSVP by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: RSVP deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "RSVP deleted successfully"
+        '404':
+          description: RSVP not found
+
+  /rsvps/{id}/confirm:
+    post:
+      summary: Confirm RSVP
+      description: Confirm an RSVP
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: RSVP confirmed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RSVP'
+        '404':
+          description: RSVP not found
+
+  /rsvps/{id}/cancel:
+    post:
+      summary: Cancel RSVP
+      description: Cancel an RSVP
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: RSVP cancelled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RSVP'
+        '404':
+          description: RSVP not found
+
+  /events/{eventId}/rsvps:
+    get:
+      summary: Get RSVPs by event
+      description: Retrieve all RSVPs for an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: RSVPs retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RSVP'
+
+  /users/{userId}/rsvps:
+    get:
+      summary: Get RSVPs by user
+      description: Retrieve all RSVPs for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: RSVPs retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RSVP'
+
+  /events/{eventId}/tickets:
+    post:
+      summary: Create ticket
+      description: Create a ticket for an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ticketRef
+                - ownerId
+                - price
+                - currency
+              properties:
+                ticketRef:
+                  type: string
+                  example: "ticket-ref-123"
+                ownerId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                price:
+                  type: number
+                  example: 25.99
+                currency:
+                  type: string
+                  example: "USD"
+      responses:
+        '201':
+          description: Ticket created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '400':
+          description: Invalid request data
+    get:
+      summary: Get tickets by event
+      description: Retrieve all tickets for an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Tickets retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ticket'
+
+  /tickets/{id}:
+    get:
+      summary: Get ticket by ID
+      description: Retrieve a ticket by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ticket retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '404':
+          description: Ticket not found
+    patch:
+      summary: Update ticket
+      description: Update an existing ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                eventId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                ticketRef:
+                  type: string
+                  example: "ticket-ref-123"
+                status:
+                  type: string
+                  enum: [pending, paid, refunded, cancelled]
+                  example: "paid"
+                ownerId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                price:
+                  type: number
+                  example: 25.99
+                currency:
+                  type: string
+                  example: "USD"
+      responses:
+        '200':
+          description: Ticket updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '404':
+          description: Ticket not found
+        '400':
+          description: Invalid request data
+    delete:
+      summary: Delete ticket
+      description: Delete a ticket by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ticket deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Ticket deleted successfully"
+        '404':
+          description: Ticket not found
+
+  /tickets/{id}/pay:
+    post:
+      summary: Pay ticket
+      description: Mark a ticket as paid
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ticket paid successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '404':
+          description: Ticket not found
+
+  /tickets/{id}/refund:
+    post:
+      summary: Refund ticket
+      description: Refund a ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ticket refunded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '404':
+          description: Ticket not found
+
+  /tickets/{id}/cancel:
+    post:
+      summary: Cancel ticket
+      description: Cancel a ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ticket cancelled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '404':
+          description: Ticket not found
+
+  /users/{userId}/tickets:
+    get:
+      summary: Get tickets by user
+      description: Retrieve all tickets for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Tickets retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ticket'
+
+  /scheduler/schedule:
+    post:
+      summary: Create scheduled job
+      description: Create a new scheduled job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - spec
+                - idempotencyToken
+                - scheduledAt
+              properties:
+                spec:
+                  type: object
+                  example: { "type": "post", "postId": "123" }
+                idempotencyToken:
+                  type: string
+                  example: "token-123"
+                scheduledAt:
+                  type: string
+                  format: date-time
+                  example: "2025-12-01T10:00:00Z"
+      responses:
+        '201':
+          description: Scheduled job created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledJob'
+        '400':
+          description: Invalid request data
+
+  /scheduler/{id}:
+    get:
+      summary: Get scheduled job by ID
+      description: Retrieve a scheduled job by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Scheduled job retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledJob'
+        '404':
+          description: Scheduled job not found
+    patch:
+      summary: Update scheduled job
+      description: Update an existing scheduled job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                spec:
+                  type: object
+                  example: { "type": "post", "postId": "123" }
+                idempotencyToken:
+                  type: string
+                  example: "token-123"
+                status:
+                  type: string
+                  enum: [pending, running, completed, failed, cancelled]
+                  example: "completed"
+                result:
+                  type: object
+                  example: { "success": true }
+                scheduledAt:
+                  type: string
+                  format: date-time
+                  example: "2025-12-01T10:00:00Z"
+                executedAt:
+                  type: string
+                  format: date-time
+                  example: "2025-12-01T10:00:00Z"
+      responses:
+        '200':
+          description: Scheduled job updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledJob'
+        '404':
+          description: Scheduled job not found
+        '400':
+          description: Invalid request data
+    delete:
+      summary: Delete scheduled job
+      description: Delete a scheduled job by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Scheduled job deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Scheduled job deleted successfully"
+        '404':
+          description: Scheduled job not found
+
+  /scheduler/token/{token}:
+    get:
+      summary: Get scheduled job by idempotency token
+      description: Retrieve a scheduled job by its idempotency token
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Scheduled job retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledJob'
+        '404':
+          description: Scheduled job not found
+
+  /scheduler/{id}/execute:
+    post:
+      summary: Execute scheduled job
+      description: Execute a scheduled job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Scheduled job executed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledJob'
+        '404':
+          description: Scheduled job not found
+
+  /scheduler/{id}/cancel:
+    post:
+      summary: Cancel scheduled job
+      description: Cancel a scheduled job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Scheduled job cancelled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledJob'
+        '404':
+          description: Scheduled job not found
+
+  /scheduler/{id}/status:
+    get:
+      summary: Get scheduled job status
+      description: Retrieve the status of a scheduled job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Scheduled job status retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [pending, running, completed, failed, cancelled]
+                    example: "pending"
+        '404':
+          description: Scheduled job not found
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        title:
+          type: string
+          example: "Team Meeting"
+        description:
+          type: string
+          example: "Weekly team meeting"
+        isPaid:
+          type: boolean
+          example: false
+        recurrenceSpec:
+          type: string
+          example: "RRULE:FREQ=WEEKLY;BYDAY=MO"
+        hostId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        status:
+          type: string
+          enum: [draft, published, cancelled, completed]
+          example: "draft"
+        eventType:
+          type: string
+          enum: [public, private, community]
+          example: "public"
+        location:
+          type: string
+          example: "Conference Room A"
+        startTime:
+          type: string
+          format: date-time
+          example: "2025-12-01T10:00:00Z"
+        endTime:
+          type: string
+          format: date-time
+          example: "2025-12-01T11:00:00Z"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-11-01T10:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2025-11-01T10:00:00Z"
+        deletedAt:
+          type: string
+          format: date-time
+          example: "2025-11-01T10:00:00Z"
+
+    RSVP:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        eventId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled]
+          example: "pending"
+        expiresAt:
+          type: string
+          format: date-time
+          example: "2025-12-01T09:00:00Z"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-11-01T10:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2025-11-01T10:00:00Z"
+
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        eventId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        ticketRef:
+          type: string
+          example: "ticket-ref-123"
+        status:
+          type: string
+          enum: [pending, paid, refunded, cancelled]
+          example: "pending"
+        ownerId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        price:
+          type: number
+          example: 25.99
+        currency:
+          type: string
+          example: "USD"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-11-01T10:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2025-11-01T10:00:00Z"
+
+    ScheduledJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        spec:
+          type: object
+          example: { "type": "post", "postId": "123" }
+        idempotencyToken:
+          type: string
+          example: "token-123"
+        status:
+          type: string
+          enum: [pending, running, completed, failed, cancelled]
+          example: "pending"
+        result:
+          type: object
+          example: { "success": true }
+        scheduledAt:
+          type: string
+          format: date-time
+          example: "2025-12-01T10:00:00Z"
+        executedAt:
+          type: string
+          format: date-time
+          example: "2025-12-01T10:00:00Z"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-11-01T10:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2025-11-01T10:00:00Z"

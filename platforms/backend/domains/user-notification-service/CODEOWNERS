@@ -1,0 +1,74 @@
+# CODEOWNERS - Code Ownership and Review Requirements
+# This file identifies code owners and specifies required reviewers for different parts of the codebase
+
+# Default owners for everything in the repository
+* @notification-team @platform-leads
+
+# Notification service implementation
+/src/application/ @notification-service-leads
+/src/domain/ @notification-service-leads
+/src/infrastructure/services/ @notification-service-leads
+/src/infrastructure/repositories/ @notification-infrastructure
+/src/presentation/ @notification-api-team
+/src/bootstrap/ @devops-team
+
+# Background jobs
+/src/background-jobs/ @notification-service-leads
+
+# Tests
+/tests/ @qa-team @notification-service-leads
+
+# Configuration and deployment
+/deployments/ @devops-team @platform-infra
+/config/ @devops-team @platform-infra
+Dockerfile @devops-team
+docker-compose.yml @devops-team
+
+# Documentation
+/docs/ @technical-writers @notification-service-leads
+README.md @technical-writers @notification-service-leads
+
+# CI/CD and GitHub Actions
+/.github/workflows/ @devops-team @ci-cd-team
+
+# Package configuration
+package.json @platform-leads @devops-team
+tsconfig.json @platform-leads
+
+# Security and compliance
+.env.sample @devops-team @security-team
+/migrations/ @database-team @devops-team
+
+# Observability
+/observability/ @platform-observability @devops-team
+
+# API specifications
+/api/ @notification-api-team @technical-writers
+
+# Architecture and high-level decisions
+ADR/ @platform-leads @notification-service-leads
+ARCHITECTURE.md @platform-leads @notification-service-leads
+
+# Rules for specific sensitive areas
+# - Any changes to authentication/authorization require security team review
+/src/infrastructure/services/RBACService.ts @security-team @notification-service-leads
+/src/infrastructure/services/AuditLoggingService.ts @security-team @notification-service-leads
+
+# - Any changes to external service integrations require service owner review
+/src/infrastructure/services/PushNotificationService.ts @notification-infrastructure @integration-team
+/src/infrastructure/services/KafkaService.ts @platform-events @integration-team
+/src/infrastructure/services/DSRService.ts @privacy-compliance @notification-service-leads
+
+# - Any database changes require database team review
+/src/infrastructure/repositories/ @database-team @notification-infrastructure
+/migrations/ @database-team @devops-team
+
+# - Any logging/monitoring changes require observability team review
+/src/infrastructure/observability/ @platform-observability @devops-team
+
+# Critical business logic
+/src/application/services/NotificationServiceImpl.ts @notification-service-leads @platform-leads
+/src/infrastructure/services/DeduplicationService.ts @notification-service-leads
+/src/infrastructure/services/RateLimitingService.ts @notification-service-leads
+/src/infrastructure/services/DigestService.ts @notification-service-leads
+/src/infrastructure/services/DoNotDisturbService.ts @notification-service-leads

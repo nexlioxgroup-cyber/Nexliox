@@ -1,0 +1,18 @@
+# deployment/k8s/istio/chat-calls-service-ap.yaml
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: chat-calls-service
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: chat-calls-service
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/nexliox/sa/*"]
+      to:
+        - operation:
+            methods: ["GET", "POST", "PUT", "DELETE"]
+            paths: ["/api/v1/*"]

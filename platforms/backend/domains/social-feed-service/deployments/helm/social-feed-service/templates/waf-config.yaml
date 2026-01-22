@@ -1,0 +1,44 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "social-feed-service.fullname" . }}-waf
+  labels:
+    {{- include "social-feed-service.labels" . | nindent 4 }}
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    nginx.ingress.kubernetes.io/enable-modsecurity: "true"
+    nginx.ingress.kubernetes.io/modsecurity-snippet: |
+      SecRuleEngine On
+      SecRequestBodyAccess On
+      SecAuditEngine RelevantOnly
+      SecAuditLogParts ABIJDEFHZ
+      SecRule REQUEST_HEADERS:Content-Type "text/plain" "id:1000,phase:1,pass,nolog"
+      
+      # Block SQL injection attempts
+      SecRule REQUEST_COOKIES|!REQUEST_COOKIES:/__utm/|REQUEST_COOKIES_NAMES|ARGS_NAMES|ARGS|XML:/* "(?i)([\"']\s*or\s*[\"']\s*\d+\s*[\"']\s*=\s*[\"']\s*\d+)|(select\s+\*|select\s+[\w\s,]+from)|((union|select|insert|update|delete|drop|create|alter|exec|execute).+(into|from|where|group|order))" "id:1001,phase:2,block,msg:'SQL Injection Attack Detected',logdata:'Matched Data: %{TX.0}',severity:'CRITICAL'"
+      
+      # Block XSS attempts
+      SecRule ARGS|ARGS_NAMES|REQUEST_COOKIES|!REQUEST_COOKIES:/__utm/|REQUEST_COOKIES_NAMES|REQUEST_HEADERS|XML:/*|XML_ATTR:/* "<script[^>]*>" "id:1002,phase:2,block,msg:'Cross-site Scripting (XSS) Attack Detected',logdata:'Matched Data: %{TX.0}',severity:'CRITICAL'"
+      
+      # Block command injection attempts
+      SecRule ARGS|ARGS_NAMES|REQUEST_COOKIES|!REQUEST_COOKIES:/__utm/|REQUEST_COOKIES_NAMES|REQUEST_HEADERS|XML:/*|XML_ATTR:/* "(?i)(\b(exec|system|passthru|popen|pcntl_exec)\b)" "id:1003,phase:2,block,msg:'Command Injection Attack Detected',logdata:'Matched Data: %{TX.0}',severity:'CRITICAL'"
+      
+      # Block file inclusion attempts
+      SecRule ARGS|ARGS_NAMES|REQUEST_COOKIES|!REQUEST_COOKIES:/__utm/|REQUEST_COOKIES_NAMES|REQUEST_HEADERS|XML:/*|XML_ATTR:/* "(?i)(\.\.\/|\.\.\\|%2e%2e%2f|%2e%2e%5c)" "id:1004,phase:2,block,msg:'Path Traversal Attack Detected',logdata:'Matched Data: %{TX.0}',severity:'CRITICAL'"
+      
+      # Rate limiting - limit requests to 100 per minute per IP
+      SecAction "id:1005,phase:1,pass,nolog,initcol:ip=%{REMOTE_ADDR}"
+      SecRule IP:RATE_LIMIT "@gt 100" "id:1006,phase:1,block,msg:'Rate Limit Exceeded',logdata:'Rate: %{IP.RATE_LIMIT}',severity:'WARNING',setenv:RATE_LIMITED=1"
+      SecRule &TX:RATE_LIMITED "@eq 0" "id:1007,phase:1,pass,setvar:ip.rate_limit=+1,expirevar:ip.rate_limit=60"
+spec:
+  rules:
+  - host: {{ .Values.ingress.hosts.0.host | quote }}
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: {{ include "social-feed-service.fullname" . }}
+            port:
+              number: {{ .Values.service.port }}

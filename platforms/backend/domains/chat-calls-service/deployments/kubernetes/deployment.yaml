@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chat-calls-service
+  labels:
+    app: chat-calls-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chat-calls-service
+  template:
+    metadata:
+      labels:
+        app: chat-calls-service
+    spec:
+      containers:
+      - name: chat-calls-service
+        image: chat-calls-service:latest
+        ports:
+        - containerPort: 3000
+        envFrom:
+        - configMapRef:
+            name: chat-calls-service-config
+        - secretRef:
+            name: chat-calls-service-secrets
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"

@@ -1,0 +1,557 @@
+openapi: 3.1.0
+info:
+  title: Nexliox Video Service
+  description: Scalable video infrastructure supporting resumable uploads, transcoding, HLS packaging, thumbnail & caption generation, CDN signed manifests, view tracking, anti-fraud, and copyright detection
+  version: 1.0.0
+  contact:
+    name: Nexliox Engineering
+    email: engineering@nexliox.com
+
+servers:
+  - url: http://localhost:3002
+    description: Local development server
+  - url: https://video.nexliox.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the Video service
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: video
+
+  /videos/upload-init:
+    post:
+      summary: Initialize video upload
+      description: Initialize a resumable video upload using TUS protocol
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - filename
+                - contentType
+              properties:
+                filename:
+                  type: string
+                  example: "my-video.mp4"
+                contentType:
+                  type: string
+                  example: "video/mp4"
+                size:
+                  type: integer
+                  example: 104857600
+      responses:
+        '201':
+          description: Upload initialized successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uploadUrl:
+                    type: string
+                    example: "http://localhost:3003/tus/550e8400-e29b-41d4-a716-446655440000"
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+
+  /videos/upload-complete:
+    post:
+      summary: Complete video upload
+      description: Mark video upload as complete and trigger processing
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - uploadId
+              properties:
+                uploadId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Upload completed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  videoId:
+                    type: string
+                    format: uuid
+                    example: "550e8400-e29b-41d4-a716-446655440001"
+                  status:
+                    type: string
+                    example: "processing"
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Upload not found
+
+  /videos/{id}/manifest:
+    get:
+      summary: Get video manifest
+      description: Retrieve signed manifest for video playback
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Manifest retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  manifestUrl:
+                    type: string
+                    example: "https://cdn.video.nexliox.com/manifests/550e8400-e29b-41d4-a716-446655440001.m3u8?token=signed-token"
+                  expiresAt:
+                    type: string
+                    format: date-time
+                    example: "2023-01-01T01:00:00Z"
+        '401':
+          description: Unauthorized
+        '404':
+          description: Video not found
+
+  /videos/{id}/view:
+    post:
+      summary: Track video view
+      description: Record video view event with playback metrics
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                playbackPosition:
+                  type: integer
+                  example: 30
+                viewportFraction:
+                  type: number
+                  format: float
+                  example: 0.75
+                duration:
+                  type: integer
+                  example: 120
+      responses:
+        '200':
+          description: View tracked successfully
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Video not found
+
+  /videos/{id}/caption-request:
+    post:
+      summary: Request video captions
+      description: Request AI-generated captions for a video
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      security:
+        - bearerAuth: []
+      responses:
+        '202':
+          description: Caption request accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "processing"
+        '401':
+          description: Unauthorized
+        '404':
+          description: Video not found
+
+  /videos/playlist-patterns:
+    get:
+      summary: Get video playlist patterns
+      description: Retrieve playlist patterns for video playback
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Playlist patterns retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  patterns:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                          example: "mixed"
+                        previewDuration:
+                          type: integer
+                          example: 20
+        '401':
+          description: Unauthorized
+
+  /videos/fingerprint-match:
+    post:
+      summary: Match video fingerprint
+      description: Check video against copyright database using fingerprinting
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - videoId
+              properties:
+                videoId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440001"
+      responses:
+        '200':
+          description: Fingerprint match completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  matches:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CopyrightMatch'
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+        '404':
+          description: Video not found
+
+  /copyright/dispute:
+    post:
+      summary: File copyright dispute
+      description: File a dispute for a copyright match
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - matchId
+                - reason
+              properties:
+                matchId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440002"
+                reason:
+                  type: string
+                  example: "Fair use"
+                description:
+                  type: string
+                  example: "This is educational content"
+      responses:
+        '201':
+          description: Dispute filed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                    example: "550e8400-e29b-41d4-a716-446655440003"
+                  status:
+                    type: string
+                    example: "pending"
+        '400':
+          description: Invalid request data
+        '401':
+          description: Unauthorized
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Video:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        title:
+          type: string
+          example: "My Awesome Video"
+        description:
+          type: string
+          example: "This is a description of my awesome video"
+        duration:
+          type: integer
+          example: 120
+        storageRefs:
+          type: object
+          properties:
+            original:
+              type: string
+              example: "s3://bucket/videos/550e8400-e29b-41d4-a716-446655440001/original.mp4"
+            transcoded:
+              type: object
+              additionalProperties:
+                type: string
+            thumbnail:
+              type: string
+              example: "s3://bucket/videos/550e8400-e29b-41d4-a716-446655440001/thumb.jpg"
+        captionsRef:
+          type: string
+          example: "s3://bucket/videos/550e8400-e29b-41d4-a716-446655440001/captions.srt"
+        viewCounts:
+          type: object
+          properties:
+            total:
+              type: integer
+              example: 1500
+            credited:
+              type: integer
+              example: 1200
+        status:
+          type: string
+          enum: [processing, published, blocked, deleted]
+          example: "published"
+        visibility:
+          type: string
+          enum: [public, followers_only, private]
+          example: "public"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    TranscodingJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440002"
+        videoId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        profile:
+          type: string
+          example: "720p"
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+          example: "processing"
+        assignedWorker:
+          type: string
+          example: "worker-001"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    VideoView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440003"
+        videoId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        playbackPosition:
+          type: integer
+          example: 30
+        viewportFraction:
+          type: number
+          format: float
+          example: 0.75
+        counted:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    VideoFingerprint:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440004"
+        videoId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        fingerprintHash:
+          type: string
+          example: "hash-of-fingerprint-data"
+        audioSegments:
+          type: array
+          items:
+            type: object
+            properties:
+              start:
+                type: integer
+                example: 0
+              end:
+                type: integer
+                example: 10
+              hash:
+                type: string
+                example: "audio-segment-hash"
+        videoSegments:
+          type: array
+          items:
+            type: object
+            properties:
+              start:
+                type: integer
+                example: 0
+              end:
+                type: integer
+                example: 10
+              hash:
+                type: string
+                example: "video-segment-hash"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    CopyrightMatch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440005"
+        videoId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        referenceId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440006"
+        matchScore:
+          type: number
+          format: float
+          example: 0.95
+        policy:
+          $ref: '#/components/schemas/CopyrightPolicy'
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    CopyrightPolicy:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440007"
+        referenceId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440006"
+        action:
+          type: string
+          enum: [block, monetize, track]
+          example: "block"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"

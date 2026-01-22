@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: events-scheduling-service
+  labels:
+    app: events-scheduling-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: events-scheduling-service
+  template:
+    metadata:
+      labels:
+        app: events-scheduling-service
+    spec:
+      containers:
+      - name: events-scheduling-service
+        image: nexliox/events-scheduling-service:latest
+        ports:
+        - containerPort: 3000
+        envFrom:
+        - configMapRef:
+            name: events-scheduling-service-config
+        - secretRef:
+            name: events-scheduling-service-secrets
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5

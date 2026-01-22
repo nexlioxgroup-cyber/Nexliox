@@ -1,0 +1,962 @@
+openapi: 3.1.0
+info:
+  title: Nexliox User Profile Service
+  description: User Profile Management Service for Nexliox Platform
+  version: 1.0.0
+  contact:
+    name: Nexliox Engineering
+    email: engineering@nexliox.com
+
+servers:
+  - url: http://localhost:3001
+    description: Local development server
+  - url: https://profile.nexliox.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the User Profile service
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: user-profile
+
+  /profiles/{id}:
+    get:
+      summary: Get profile by ID
+      description: Retrieve a user profile by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '404':
+          description: Profile not found
+    patch:
+      summary: Update profile
+      description: Update a user profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName:
+                  type: string
+                  example: "John Doe"
+                bio:
+                  type: string
+                  example: "Software engineer and creator"
+                avatarRef:
+                  type: string
+                  example: "s3://bucket/avatar.jpg"
+                privacyFlags:
+                  type: object
+                  properties:
+                    searchVisibility:
+                      type: boolean
+                      example: true
+                    profileVisibility:
+                      type: string
+                      enum: [public, followers_only, private]
+                      example: "public"
+                    contactVisibility:
+                      type: string
+                      enum: [public, followers_only, private]
+                      example: "followers_only"
+      responses:
+        '200':
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          description: Invalid request data
+        '404':
+          description: Profile not found
+    delete:
+      summary: Delete user data (GDPR)
+      description: Delete all user data for compliance purposes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: User data deleted successfully
+        '403':
+          description: Insufficient permissions
+        '404':
+          description: Profile not found
+
+  /profiles/resolve:
+    get:
+      summary: Resolve profile by handle
+      description: Retrieve a user profile by its handle
+      parameters:
+        - name: handle
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "johndoe"
+      responses:
+        '200':
+          description: Profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '404':
+          description: Profile not found
+
+  /profiles/search:
+    get:
+      summary: Search profiles
+      description: Search for user profiles by display name or handle
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "john"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            example: 50
+      responses:
+        '200':
+          description: Profiles retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Profile'
+        '400':
+          description: Invalid request data
+
+  /profiles/{id}/kyc:
+    post:
+      summary: Submit KYC request
+      description: Submit a KYC verification request for a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - providerId
+              properties:
+                providerId:
+                  type: string
+                  example: "jumio"
+      responses:
+        '201':
+          description: KYC request submitted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KYCRequest'
+        '400':
+          description: Invalid request data
+        '404':
+          description: Profile not found
+
+  /profiles/{id}/payouts:
+    post:
+      summary: Add payout account
+      description: Add a payout account for a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - encryptedAccountDataRef
+                - accountType
+              properties:
+                encryptedAccountDataRef:
+                  type: string
+                  example: "vault://payout/account123"
+                accountType:
+                  type: string
+                  example: "bank"
+      responses:
+        '201':
+          description: Payout account added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutAccount'
+        '400':
+          description: Invalid request data
+        '404':
+          description: Profile not found
+    get:
+      summary: Get payout accounts
+      description: Retrieve all payout accounts for a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Payout accounts retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PayoutAccount'
+        '404':
+          description: Profile not found
+
+  /profiles/{id}/audit:
+    get:
+      summary: Get profile audit log
+      description: Retrieve the audit log for a profile (RBAC required)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Audit log retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProfileVersion'
+        '403':
+          description: Insufficient permissions
+        '404':
+          description: Profile not found
+
+  /profiles/{id}/export:
+    get:
+      summary: Export user data (GDPR)
+      description: Export all user data for compliance purposes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User data exported successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                  kycRequests:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KYCRequest'
+                  payoutAccounts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PayoutAccount'
+                  profileVersions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProfileVersion'
+                  exportTimestamp:
+                    type: string
+                    format: date-time
+        '403':
+          description: Insufficient permissions
+        '404':
+          description: Profile not found
+
+  /profiles/{id}/preferences:
+    patch:
+      summary: Update user preferences
+      description: Update user preferences
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                language:
+                  type: string
+                  example: "en"
+                timezone:
+                  type: string
+                  example: "UTC"
+                notificationSettings:
+                  type: object
+                  properties:
+                    email:
+                      type: boolean
+                      example: true
+                    push:
+                      type: boolean
+                      example: true
+                    sms:
+                      type: boolean
+                      example: false
+                theme:
+                  type: string
+                  enum: [light, dark]
+                  example: "light"
+      responses:
+        '200':
+          description: Preferences updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          description: Invalid request data
+        '404':
+          description: Profile not found
+
+  /profiles/{id}/follow:
+    post:
+      summary: Follow user
+      description: Follow a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: User followed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Following'
+        '400':
+          description: Cannot follow yourself
+        '401':
+          description: Unauthorized
+        '403':
+          description: Blocked by user
+        '409':
+          description: Already following user
+        '429':
+          description: Rate limit exceeded
+    delete:
+      summary: Unfollow user
+      description: Unfollow a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: User unfollowed successfully
+        '401':
+          description: Unauthorized
+
+  /profiles/{id}/followers:
+    get:
+      summary: Get followers
+      description: Get followers of a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            example: 50
+      responses:
+        '200':
+          description: Followers retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Following'
+        '404':
+          description: Profile not found
+
+  /profiles/{id}/following:
+    get:
+      summary: Get following
+      description: Get users that a user is following
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            example: 50
+      responses:
+        '200':
+          description: Following retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Following'
+        '404':
+          description: Profile not found
+
+  /profiles/{id}/is-following:
+    get:
+      summary: Check if following user
+      description: Check if the current user is following another user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: targetId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Following status retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isFollowing:
+                    type: boolean
+                    example: true
+        '400':
+          description: Invalid request data
+
+  /profiles/{id}/block:
+    post:
+      summary: Block user
+      description: Block a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: User blocked successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Blocking'
+        '400':
+          description: Cannot block yourself
+        '401':
+          description: Unauthorized
+        '409':
+          description: Already blocking user
+    delete:
+      summary: Unblock user
+      description: Unblock a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: User unblocked successfully
+        '401':
+          description: Unauthorized
+
+  /profiles/{id}/blocked:
+    get:
+      summary: Get blocked users
+      description: Get users that the current user has blocked
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Blocked users retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Blocking'
+        '401':
+          description: Unauthorized
+
+  /profiles/{id}/is-blocked:
+    get:
+      summary: Check if blocked by user
+      description: Check if the current user is blocked by another user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: targetId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Blocked status retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isBlocked:
+                    type: boolean
+                    example: false
+        '400':
+          description: Invalid request data
+
+  /profiles/{id}/verification:
+    get:
+      summary: Get user verification details
+      description: Get detailed verification information for a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Verification details retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isVerified:
+                    type: boolean
+                    example: true
+                  verificationLevel:
+                    type: string
+                    enum: [level_1, level_2, level_3]
+                    example: "level_2"
+                  highestVerifiedLevel:
+                    type: string
+                    enum: [level_1, level_2, level_3]
+                    example: "level_2"
+                  kycRequests:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KYCRequest'
+        '404':
+          description: Profile not found
+        '500':
+          description: Internal server error
+
+  /profiles/{id}/completeness:
+    post:
+      summary: Calculate profile completeness
+      description: Calculate and store profile completeness score
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Profile completeness calculated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileCompleteness'
+        '404':
+          description: Profile not found
+    get:
+      summary: Get profile completeness
+      description: Get the stored profile completeness score
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Profile completeness retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileCompleteness'
+        '404':
+          description: Profile completeness not found
+
+  /profiles/{id}/privacy:
+    get:
+      summary: Get profile by ID with privacy controls
+      description: Retrieve a user profile by its ID with privacy controls applied
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: viewerId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '404':
+          description: Profile not found or access denied
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Profile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        displayName:
+          type: string
+          example: "John Doe"
+        handle:
+          type: string
+          example: "johndoe"
+        bio:
+          type: string
+          example: "Software engineer and creator"
+        avatarRef:
+          type: string
+          example: "s3://bucket/avatar.jpg"
+        privacyFlags:
+          type: object
+          properties:
+            searchVisibility:
+              type: boolean
+              example: true
+            profileVisibility:
+              type: string
+              enum: [public, followers_only, private]
+              example: "public"
+            contactVisibility:
+              type: string
+              enum: [public, followers_only, private]
+              example: "followers_only"
+        metricsSnapshot:
+          type: object
+          properties:
+            followersCount:
+              type: integer
+              example: 150
+            followingCount:
+              type: integer
+              example: 85
+            postsCount:
+              type: integer
+              example: 42
+            reputationScore:
+              type: number
+              example: 95.5
+        preferences:
+          type: object
+          properties:
+            language:
+              type: string
+              example: "en"
+            timezone:
+              type: string
+              example: "UTC"
+            notificationSettings:
+              type: object
+              properties:
+                email:
+                  type: boolean
+                  example: true
+                push:
+                  type: boolean
+                  example: true
+                sms:
+                  type: boolean
+                  example: false
+            theme:
+              type: string
+              enum: [light, dark]
+              example: "light"
+        version:
+          type: integer
+          example: 3
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-02T10:30:00Z"
+        deletedAt:
+          type: string
+          format: date-time
+          example: null
+
+    KYCRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440002"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        providerId:
+          type: string
+          example: "jumio"
+        status:
+          type: string
+          enum: [pending, submitted, verified, rejected, failed]
+          example: "pending"
+        resultMeta:
+          type: object
+          example: {}
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    PayoutAccount:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440003"
+        userId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        encryptedAccountDataRef:
+          type: string
+          example: "vault://payout/account123"
+        accountType:
+          type: string
+          example: "bank"
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+          example: "active"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+
+    ProfileVersion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440004"
+        profileId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        deltaJson:
+          type: object
+          example: {"displayName": "John Doe"}
+        version:
+          type: integer
+          example: 2
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T10:00:00Z"
+
+    Following:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440005"
+        followerId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        followingId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440002"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T10:00:00Z"
+
+    Blocking:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440006"
+        blockerId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        blockedId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440002"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2023-01-01T10:00:00Z"
+
+    ProfileCompleteness:
+      type: object
+      properties:
+        profileId:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        completenessScore:
+          type: integer
+          example: 85
+        missingFields:
+          type: array
+          items:
+            type: string
+          example: ["bio", "avatarRef"]
+        lastCalculated:
+          type: string
+          format: date-time
+          example: "2023-01-01T10:00:00Z"

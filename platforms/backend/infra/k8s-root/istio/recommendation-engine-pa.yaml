@@ -1,0 +1,11 @@
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: recommendation-engine
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: recommendation-engine
+  mtls:
+    mode: STRICT

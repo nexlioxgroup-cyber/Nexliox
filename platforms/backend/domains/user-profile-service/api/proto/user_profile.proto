@@ -1,0 +1,146 @@
+syntax = "proto3";
+
+package userprofile;
+
+// User Profile Service Definition
+service UserProfileService {
+  // Get a user profile by ID
+  rpc GetUserProfile(GetUserProfileRequest) returns (GetUserProfileResponse);
+  
+  // Get a user profile with privacy controls
+  rpc GetUserProfileWithPrivacy(GetUserProfileWithPrivacyRequest) returns (GetUserProfileWithPrivacyResponse);
+  
+  // Update a user profile
+  rpc UpdateUserProfile(UpdateUserProfileRequest) returns (UpdateUserProfileResponse);
+  
+  // Resolve a profile by handle
+  rpc ResolveProfileByHandle(ResolveProfileByHandleRequest) returns (ResolveProfileByHandleResponse);
+  
+  // Search profiles
+  rpc SearchProfiles(SearchProfilesRequest) returns (SearchProfilesResponse);
+  
+  // Submit KYC request
+  rpc SubmitKYC(SubmitKYCRequest) returns (SubmitKYCResponse);
+  
+  // Add payout account
+  rpc AddPayoutAccount(AddPayoutAccountRequest) returns (AddPayoutAccountResponse);
+}
+
+// Messages
+message GetUserProfileRequest {
+  string user_id = 1;
+}
+
+message GetUserProfileResponse {
+  UserProfile profile = 1;
+}
+
+message GetUserProfileWithPrivacyRequest {
+  string user_id = 1;
+  string viewer_id = 2;
+}
+
+message GetUserProfileWithPrivacyResponse {
+  UserProfile profile = 1;
+}
+
+message UpdateUserProfileRequest {
+  string user_id = 1;
+  optional string display_name = 2;
+  optional string bio = 3;
+  optional string avatar_ref = 4;
+  PrivacyFlags privacy_flags = 5;
+}
+
+message UpdateUserProfileResponse {
+  UserProfile profile = 1;
+}
+
+message ResolveProfileByHandleRequest {
+  string handle = 1;
+}
+
+message ResolveProfileByHandleResponse {
+  UserProfile profile = 1;
+  bool search_visibility_disabled = 2;
+}
+
+message SearchProfilesRequest {
+  string query = 1;
+  int32 limit = 2;
+}
+
+message SearchProfilesResponse {
+  repeated UserProfile profiles = 1;
+}
+
+message SubmitKYCRequest {
+  string user_id = 1;
+  string provider_id = 2;
+  optional string kyc_level = 3;
+}
+
+message SubmitKYCResponse {
+  KYCRequest kyc_request = 1;
+}
+
+message AddPayoutAccountRequest {
+  string user_id = 1;
+  string encrypted_account_data_ref = 2;
+  string account_type = 3;
+}
+
+message AddPayoutAccountResponse {
+  PayoutAccount payout_account = 1;
+}
+
+message UserProfile {
+  string user_id = 1;
+  string handle = 2;
+  string display_name = 3;
+  string bio = 4;
+  string avatar_ref = 5;
+  PrivacyFlags privacy_flags = 6;
+  Preferences preferences = 7;
+  repeated PayoutAccount payout_accounts = 8;
+  string created_at = 9;
+  string updated_at = 10;
+}
+
+message PrivacyFlags {
+  bool search_visibility = 1;
+  string profile_visibility = 2;
+  string contact_visibility = 3;
+}
+
+message Preferences {
+  string language = 1;
+  string timezone = 2;
+  NotificationSettings notification_settings = 3;
+  string theme = 4;
+}
+
+message NotificationSettings {
+  bool email = 1;
+  bool push = 2;
+  bool sms = 3;
+}
+
+message KYCRequest {
+  string id = 1;
+  string user_id = 2;
+  string provider_id = 3;
+  string status = 4;
+  string kyc_level = 5;
+  string created_at = 6;
+  string updated_at = 7;
+}
+
+message PayoutAccount {
+  string id = 1;
+  string user_id = 2;
+  string encrypted_account_data_ref = 3;
+  string account_type = 4;
+  string created_at = 5;
+  string updated_at = 6;
+}

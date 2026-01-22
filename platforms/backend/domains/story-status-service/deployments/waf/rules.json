@@ -1,0 +1,137 @@
+{
+  "name": "story-status-service-waf-rules",
+  "description": "WAF rules for the Story & Status Service",
+  "rules": [
+    {
+      "id": "WAF-001",
+      "name": "Block Path Traversal",
+      "description": "Prevent path traversal attacks",
+      "priority": 100,
+      "matchConditions": [
+        {
+          "matchVariable": "RequestUri",
+          "operator": "Contains",
+          "selector": "",
+          "matchValues": ["..", "%2e%2e", "%252e%252e"]
+        }
+      ],
+      "action": "Block"
+    },
+    {
+      "id": "WAF-002",
+      "name": "Block SQL Injection",
+      "description": "Prevent SQL injection attacks",
+      "priority": 110,
+      "matchConditions": [
+        {
+          "matchVariable": "RequestBody",
+          "operator": "Contains",
+          "selector": "",
+          "matchValues": ["union", "select", "insert", "update", "delete", "drop", "create", "alter", "exec", "execute"]
+        },
+        {
+          "matchVariable": "RequestUri",
+          "operator": "Contains",
+          "selector": "",
+          "matchValues": ["union", "select", "insert", "update", "delete", "drop", "create", "alter", "exec", "execute"]
+        }
+      ],
+      "action": "Block"
+    },
+    {
+      "id": "WAF-003",
+      "name": "Block Malicious User Agents",
+      "description": "Block requests from known malicious user agents",
+      "priority": 120,
+      "matchConditions": [
+        {
+          "matchVariable": "RequestHeader",
+          "operator": "Contains",
+          "selector": "User-Agent",
+          "matchValues": ["curl", "wget", "sqlmap", "nessus", "nikto", "burp", "zaproxy"]
+        }
+      ],
+      "action": "Block"
+    },
+    {
+      "id": "WAF-004",
+      "name": "Rate Limit Authentication",
+      "description": "Rate limit authentication requests",
+      "priority": 130,
+      "matchConditions": [
+        {
+          "matchVariable": "RequestUri",
+          "operator": "Contains",
+          "selector": "",
+          "matchValues": ["/auth"]
+        }
+      ],
+      "action": "RateLimit",
+      "rateLimit": {
+        "count": 10,
+        "interval": 60
+      }
+    },
+    {
+      "id": "WAF-005",
+      "name": "Limit Payload Size",
+      "description": "Limit request payload size",
+      "priority": 140,
+      "matchConditions": [
+        {
+          "matchVariable": "RequestBody",
+          "operator": "GreaterThanOrEqual",
+          "selector": "",
+          "matchValues": ["10485760"]
+        }
+      ],
+      "action": "Block"
+    },
+    {
+      "id": "WAF-006",
+      "name": "Block XSS Attempts",
+      "description": "Prevent cross-site scripting attacks",
+      "priority": 150,
+      "matchConditions": [
+        {
+          "matchVariable": "RequestBody",
+          "operator": "Contains",
+          "selector": "",
+          "matchValues": ["<script", "javascript:", "onload=", "onerror=", "onclick="]
+        },
+        {
+          "matchVariable": "RequestUri",
+          "operator": "Contains",
+          "selector": "",
+          "matchValues": ["<script", "javascript:", "onload=", "onerror=", "onclick="]
+        }
+      ],
+      "action": "Block"
+    },
+    {
+      "id": "WAF-007",
+      "name": "Block Story Blocking Abuse",
+      "description": "Prevent abuse of story blocking functionality",
+      "priority": 160,
+      "matchConditions": [
+        {
+          "matchVariable": "RequestUri",
+          "operator": "Contains",
+          "selector": "",
+          "matchValues": ["/stories/"]
+        },
+        {
+          "matchVariable": "RequestBody",
+          "operator": "Contains",
+          "selector": "",
+          "matchValues": ["block"]
+        }
+      ],
+      "action": "RateLimit",
+      "rateLimit": {
+        "count": 50,
+        "interval": 60
+      }
+    }
+  ]
+}

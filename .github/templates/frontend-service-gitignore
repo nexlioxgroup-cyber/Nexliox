@@ -1,0 +1,141 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-store/
+.yarn-integrity
+
+# Production
+dist/
+build/
+out/
+
+# Logs
+logs
+*.log
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE and editor files
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Testing
+.nyc_output/
+coverage/
+
+# Documentation
+docs/_book
+
+# CI
+.gitlab-ci.yml
+
+# Docker
+docker-compose.override.yml
+
+# Temporary files
+tmp/
+temp/
+
+# Database
+*.sqlite
+*.sqlite3
+*.db
+
+# Certificates
+certs/
+*.pem
+*.key
+*.crt
+
+# Secrets
+secrets/
+config/secrets.*
+*.secret
+
+# Build outputs
+*.js
+*.js.map
+*.d.ts
+*.d.ts.map
+*.tsbuildinfo
+
+# Cache
+.cache/
+.node_modules_cache/
+
+# Next.js
+.next/
+.out/
+
+# Nuxt.js
+.nuxt/
+.dist/
+
+# React Native
+.rn_metadata
+React-Native/
+rn-cli.config.js
+
+# Expo
+.expo/
+.expo-shared/
+
+# Vue
+.vuepress/dist
+.vuepress/.cache
+
+# Electron
+release/
+dist_electron/
+
+# Ionic
+Ionic/
+ionic/www/
+
+# Tauri
+src-tauri/target/
+
+# Mobile specific
+/platforms/
+/plugins/
+/platforms/*/build/
+/platforms/*/cordova/node_modules/
+
+# Webpack
+webpack-stats.json
+
+# Jest
+/jest/
+
+# Karma
+/karma/
+
+# Sass
+.sass-cache/
+
+# Phoenix
+priv/static/cache_manifest.json

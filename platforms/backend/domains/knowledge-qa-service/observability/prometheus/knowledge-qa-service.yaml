@@ -1,0 +1,74 @@
+# Prometheus configuration for Knowledge & Q/A Service
+
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: knowledge-qa-service
+  labels:
+    app: knowledge-qa-service
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: knowledge-qa-service
+  endpoints:
+  - port: http
+    path: /metrics
+    interval: 30s
+
+---
+# Prometheus alerting rules for Knowledge & Q/A Service
+
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: knowledge-qa-service-rules
+  labels:
+    app: knowledge-qa-service
+spec:
+  groups:
+  - name: knowledge-qa-service
+    rules:
+    - alert: KnowledgeQAServiceHighErrorRate
+      expr: rate(knowledge_qa_request_errors_total[5m]) / rate(knowledge_qa_requests_total[5m]) > 0.05
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High error rate for Knowledge & Q/A Service"
+        description: "The error rate for the Knowledge & Q/A Service has exceeded 5% for the last 5 minutes."
+
+    - alert: KnowledgeQAServiceHighLatency
+      expr: histogram_quantile(0.95, rate(knowledge_qa_request_duration_seconds_bucket[5m])) > 1
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High latency for Knowledge & Q/A Service"
+        description: "The 95th percentile latency for the Knowledge & Q/A Service has exceeded 1 second for the last 5 minutes."
+
+    - alert: KnowledgeQAServiceDown
+      expr: up{job="knowledge-qa-service"} == 0
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Knowledge & Q/A Service is down"
+        description: "The Knowledge & Q/A Service has been down for the last 1 minute."
+
+    - alert: KnowledgeQAServiceDatabaseConnectionIssues
+      expr: rate(knowledge_qa_database_connection_errors_total[5m]) > 0
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Database connection issues for Knowledge & Q/A Service"
+        description: "The Knowledge & Q/A Service is experiencing database connection errors."
+
+    - alert: KnowledgeQAServiceKafkaProducerErrors
+      expr: rate(knowledge_qa_kafka_produce_errors_total[5m]) > 0
+      for: 1m
+      labels:
+        severity: high
+      annotations:
+        summary: "Kafka producer errors for Knowledge & Q/A Service"
+        description: "The Knowledge & Q/A Service is experiencing Kafka message production errors."

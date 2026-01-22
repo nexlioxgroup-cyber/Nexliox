@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-notification-service
+  labels:
+    app: user-notification-service
+spec:
+  selector:
+    app: user-notification-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+  type: ClusterIP

@@ -1,0 +1,69 @@
+---
+# Default PeerAuthentication for entire nexliox namespace
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: nexliox
+spec:
+  mtls:
+    mode: STRICT
+---
+# Per-service PeerAuthentication rules for specific port configurations
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: auth-service-mtls
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: auth-service
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    3000:
+      mode: STRICT
+---
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: payments-service-mtls
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: payments-orchestration-service
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    3000:
+      mode: STRICT
+---
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: ai-gateway-mtls
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: ai-gateway
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    3000:
+      mode: STRICT
+---
+# RequestAuthentication for JWT validation at ingress
+apiVersion: security.istio.io/v1beta1
+kind: RequestAuthentication
+metadata:
+  name: jwt-auth
+  namespace: nexliox
+spec:
+  jwtRules:
+    - issuer: "https://auth.nexliox.com"
+      jwksUri: "https://auth.nexliox.com/.well-known/jwks.json"
+      audiences: "nexliox-api"
+      forwardOriginalToken: true

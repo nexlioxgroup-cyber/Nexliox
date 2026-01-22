@@ -1,0 +1,42 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.4",
+  "serialNumber": "urn:uuid:3e67c6e0-4cba-434c-9d3a-1f8e8d8c8f8e",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2025-12-14T05:25:12Z",
+    "tools": [
+      {
+        "vendor": "CycloneDX",
+        "name": "Node.js Generator",
+        "version": "1.0.0"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "name": "content-creation-service",
+      "version": "1.0.0",
+      "purl": "pkg:npm/@nexliox/content-creation-service@1.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "multer",
+      "version": "1.4.5",
+      "purl": "pkg:npm/multer@1.4.5"
+    },
+    {
+      "type": "library",
+      "name": "sharp",
+      "version": "0.32.4",
+      "purl": "pkg:npm/sharp@0.32.4"
+    },
+    {
+      "type": "library",
+      "name": "ffmpeg-static",
+      "version": "5.2.0",
+      "purl": "pkg:npm/ffmpeg-static@5.2.0"
+    }
+  ]
+}

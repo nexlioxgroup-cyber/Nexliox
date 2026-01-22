@@ -1,0 +1,17 @@
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: recommendation-engine
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: recommendation-engine
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/nexliox/sa/*"]
+      to:
+        - operation:
+            methods: ["GET", "POST", "PUT", "DELETE"]
+            paths: ["/api/v1/*"]

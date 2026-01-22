@@ -1,0 +1,82 @@
+name: CI/CD Pipeline for Social Graph Service
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'domains/social-graph-service/**'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'domains/social-graph-service/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: domains/social-graph-service/package-lock.json
+
+    - name: Install dependencies
+      run: |
+        cd domains/social-graph-service
+        npm ci
+
+    - name: Lint
+      run: |
+        cd domains/social-graph-service
+        npm run lint
+
+    - name: Test
+      run: |
+        cd domains/social-graph-service
+        npm test
+
+    - name: Build
+      run: |
+        cd domains/social-graph-service
+        npm run build
+
+    - name: Security audit
+      run: |
+        cd domains/social-graph-service
+        npm audit --audit-level high
+
+  docker:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Login to DockerHub
+      uses: docker/login-action@v3
+      with:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+    - name: Build and push
+      uses: docker/build-push-action@v5
+      with:
+        context: domains/social-graph-service
+        push: true
+        tags: nexliox/social-graph-service:latest
+
+  deploy:
+    needs: docker
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+    - name: Deploy to Kubernetes
+      run: |
+        echo "Deploying Social Graph Service to Kubernetes cluster"
+        # Add your deployment commands here

@@ -1,0 +1,92 @@
+groups:
+  - name: user-profile-alerts
+    rules:
+      - alert: HighProfileReadLatency
+        expr: profile_read_latency_seconds{quantile="0.99"} > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High profile read latency"
+          description: "Profile read latency (p99) is above 100ms for more than 5 minutes"
+
+      - alert: HighProfileUpdateLatency
+        expr: profile_update_latency_seconds{quantile="0.95"} > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High profile update latency"
+          description: "Profile update latency (p95) is above 200ms for more than 5 minutes"
+
+      - alert: HighProfileUpdateRate
+        expr: rate(profile_update_total[5m]) > 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High profile update rate"
+          description: "Profile update rate is above 100 updates per second for more than 5 minutes"
+
+      - alert: HighKYCTurnaroundTime
+        expr: kyc_turnaround_seconds > 30
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High KYC turnaround time"
+          description: "KYC turnaround time is above 30 seconds for more than 5 minutes"
+
+      - alert: HighRateLimitHits
+        expr: rate(profile_edit_rate_limit_hits_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High rate limit hits"
+          description: "Profile edit rate limit hits are above 10 per minute for more than 5 minutes"
+
+      - alert: LowServiceUptime
+        expr: avg_over_time(up{job="user-profile-service"}[10m]) < 0.995
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Low service uptime"
+          description: "User profile service uptime is below 99.5% for more than 10 minutes"
+
+      - alert: HighAPIErrorRate
+        expr: (sum(rate(profile_request_failures_total[5m])) / sum(rate(profile_requests_total[5m]))) > 0.005
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High API error rate"
+          description: "API error rate is above 0.5% for more than 5 minutes"
+
+      - alert: DatabaseConnectionFailures
+        expr: rate(profile_database_connection_failures_total[5m]) > 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database connection failures"
+          description: "Database connection failure rate is above 1 per minute"
+
+      - alert: LowProfileVersioningAccuracy
+        expr: profile_versioning_accuracy < 0.999
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low profile versioning accuracy"
+          description: "Profile versioning accuracy is below 99.9%"
+
+      - alert: LowAuditLogRetentionCompliance
+        expr: audit_log_retention_compliance < 0.999
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low audit log retention compliance"
+          description: "Audit log retention compliance is below 99.9%"

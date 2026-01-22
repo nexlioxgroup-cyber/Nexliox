@@ -1,0 +1,66 @@
+{
+  "rules": [
+    {
+      "id": "COMMUNITY_001",
+      "name": "Block malicious community name",
+      "description": "Prevent creation of communities with malicious names",
+      "severity": "high",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "regex",
+          "operator": "match",
+          "value": ".*(script|javascript|vbscript|onload|onerror).*"
+        }
+      ],
+      "action": "block"
+    },
+    {
+      "id": "COMMUNITY_002",
+      "name": "Rate limit community creation",
+      "description": "Limit the number of communities created per user per day",
+      "severity": "medium",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "rate_limit",
+          "operator": "greater_than",
+          "value": 5,
+          "window": "1d"
+        }
+      ],
+      "action": "throttle"
+    },
+    {
+      "id": "COMMUNITY_003",
+      "name": "Block offensive community names",
+      "description": "Prevent creation of communities with offensive names",
+      "severity": "medium",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "regex",
+          "operator": "match",
+          "value": ".*(offensive|inappropriate|banned).*"
+        }
+      ],
+      "action": "block"
+    },
+    {
+      "id": "LIVE_001",
+      "name": "Rate limit live session creation",
+      "description": "Limit the number of live sessions started per user per hour",
+      "severity": "medium",
+      "enabled": true,
+      "conditions": [
+        {
+          "type": "rate_limit",
+          "operator": "greater_than",
+          "value": 3,
+          "window": "1h"
+        }
+      ],
+      "action": "throttle"
+    }
+  ]
+}

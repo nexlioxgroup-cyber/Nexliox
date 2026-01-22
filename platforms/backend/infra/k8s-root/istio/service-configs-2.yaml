@@ -1,0 +1,250 @@
+---
+# Chat Calls Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: chat-calls-service
+  namespace: nexliox
+spec:
+  hosts:
+    - chat-calls-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/chat
+      route:
+        - destination:
+            host: chat-calls-service
+            port:
+              number: 3000
+      timeout: 60s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: chat-calls-service
+  namespace: nexliox
+spec:
+  host: chat-calls-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 200
+      http:
+        http2MaxRequests: 1000
+    loadBalancer:
+      simple: ROUND_ROBIN
+---
+# Ecommerce Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: ecommerce-service
+  namespace: nexliox
+spec:
+  hosts:
+    - ecommerce-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/ecommerce
+      route:
+        - destination:
+            host: ecommerce-service
+            port:
+              number: 3000
+      timeout: 30s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: ecommerce-service
+  namespace: nexliox
+spec:
+  host: ecommerce-service
+  trafficPolicy:
+    connectionPool:
+      http:
+        http2MaxRequests: 1000
+    loadBalancer:
+      simple: LEAST_CONN
+    outlierDetection:
+      consecutiveErrors: 5
+      interval: 30s
+---
+# Payments Orchestration Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: payments-orchestration-service
+  namespace: nexliox
+spec:
+  hosts:
+    - payments-orchestration-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/payments
+      route:
+        - destination:
+            host: payments-orchestration-service
+            port:
+              number: 3000
+      timeout: 45s
+      retries:
+        attempts: 2
+        perTryTimeout: 20s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: payments-orchestration-service
+  namespace: nexliox
+spec:
+  host: payments-orchestration-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 50
+      http:
+        http2MaxRequests: 200
+    loadBalancer:
+      simple: LEAST_CONN
+---
+# Monetization Ads Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: monetization-ads-service
+  namespace: nexliox
+spec:
+  hosts:
+    - monetization-ads-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/ads
+      route:
+        - destination:
+            host: monetization-ads-service
+            port:
+              number: 3000
+      timeout: 25s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: monetization-ads-service
+  namespace: nexliox
+spec:
+  host: monetization-ads-service
+  trafficPolicy:
+    connectionPool:
+      http:
+        http2MaxRequests: 1500
+    loadBalancer:
+      simple: ROUND_ROBIN
+---
+# Job Search Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: job-search-service
+  namespace: nexliox
+spec:
+  hosts:
+    - job-search-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/jobs
+      route:
+        - destination:
+            host: job-search-service
+            port:
+              number: 3000
+      timeout: 30s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: job-search-service
+  namespace: nexliox
+spec:
+  host: job-search-service
+  trafficPolicy:
+    connectionPool:
+      http:
+        http2MaxRequests: 1000
+    loadBalancer:
+      simple: ROUND_ROBIN
+---
+# Events Scheduling Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: events-scheduling-service
+  namespace: nexliox
+spec:
+  hosts:
+    - events-scheduling-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/events
+      route:
+        - destination:
+            host: events-scheduling-service
+            port:
+              number: 3000
+      timeout: 30s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: events-scheduling-service
+  namespace: nexliox
+spec:
+  host: events-scheduling-service
+  trafficPolicy:
+    connectionPool:
+      http:
+        http2MaxRequests: 800
+    loadBalancer:
+      simple: ROUND_ROBIN
+---
+# Community Live Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: community-live-service
+  namespace: nexliox
+spec:
+  hosts:
+    - community-live-service
+  http:
+    - match:
+        - uri:
+            prefix: /api/v1/live
+      route:
+        - destination:
+            host: community-live-service
+            port:
+              number: 3000
+      timeout: 60s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: community-live-service
+  namespace: nexliox
+spec:
+  host: community-live-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 150
+      http:
+        http2MaxRequests: 500
+    loadBalancer:
+      simple: ROUND_ROBIN

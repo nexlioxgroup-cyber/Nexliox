@@ -1,0 +1,115 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: knowledge-qa-service
+  labels:
+    app: knowledge-qa-service
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: knowledge-qa-service
+  template:
+    metadata:
+      labels:
+        app: knowledge-qa-service
+    spec:
+      containers:
+      - name: knowledge-qa-service
+        image: nexliox/knowledge-qa-service:latest
+        ports:
+        - containerPort: 3000
+        env:
+        - name: NEXLIOX_ENV
+          value: "production"
+        - name: NEXLIOX_KNOWLEDGE_QA_SERVICE_PORT
+          value: "3000"
+        - name: NEXLIOX_KNOWLEDGE_QA_DB_HOST
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-db-secret
+              key: host
+        - name: NEXLIOX_KNOWLEDGE_QA_DB_PORT
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-db-secret
+              key: port
+        - name: NEXLIOX_KNOWLEDGE_QA_DB_NAME
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-db-secret
+              key: database
+        - name: NEXLIOX_KNOWLEDGE_QA_DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-db-secret
+              key: username
+        - name: NEXLIOX_KNOWLEDGE_QA_DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-db-secret
+              key: password
+        - name: NEXLIOX_KNOWLEDGE_QA_REDIS_HOST
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-redis-secret
+              key: host
+        - name: NEXLIOX_KNOWLEDGE_QA_REDIS_PORT
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-redis-secret
+              key: port
+        - name: NEXLIOX_KNOWLEDGE_QA_REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-redis-secret
+              key: password
+        - name: NEXLIOX_KNOWLEDGE_QA_KAFKA_BROKERS
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-kafka-secret
+              key: brokers
+        - name: NEXLIOX_KNOWLEDGE_QA_KAFKA_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-kafka-secret
+              key: username
+        - name: NEXLIOX_KNOWLEDGE_QA_KAFKA_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-kafka-secret
+              key: password
+        - name: NEXLIOX_KNOWLEDGE_QA_AI_GATEWAY_URL
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-ai-gateway-secret
+              key: url
+        - name: NEXLIOX_KNOWLEDGE_QA_AI_GATEWAY_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-ai-gateway-secret
+              key: api-key
+        - name: NEXLIOX_KNOWLEDGE_QA_JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: knowledge-qa-jwt-secret
+              key: secret
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 10

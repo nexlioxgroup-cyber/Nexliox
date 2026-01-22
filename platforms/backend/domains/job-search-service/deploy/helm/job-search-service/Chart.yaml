@@ -1,0 +1,12 @@
+apiVersion: v2
+name: job-search-service
+description: Job Search & Career Tools Service for Nexliox Platform
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+home: https://nexliox.com
+sources:
+  - https://github.com/nexliox/nexliox-backend/domains/job-search-service
+maintainers:
+  - name: Nexliox Engineering
+    email: engineering@nexliox.com

@@ -1,0 +1,33 @@
+{{- if .Values.databaseMigration.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "creator-studio-analytics-service.fullname" . }}-migrate
+  labels:
+    {{- include "creator-studio-analytics-service.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  template:
+    metadata:
+      labels:
+        {{- include "creator-studio-analytics-service.selectorLabels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: "{{ .Values.databaseMigration.image.repository }}:{{ .Values.databaseMigration.image.tag }}"
+          imagePullPolicy: {{ .Values.databaseMigration.image.pullPolicy }}
+          command:
+            - migrate
+            - -path=/migrations
+            - -database=postgresql://{{ .Values.env.NEXLIOX_DB_USER }}:$(DB_PASSWORD)@{{ .Values.env.NEXLIOX_DB_HOST }}:{{ .Values.env.NEXLIOX_DB_PORT }}/{{ .Values.env.NEXLIOX_DB_NAME }}
+            - up
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "creator-studio-analytics-service.fullname" . }}-secrets
+                  key: NEXLIOX_DB_PASSWORD_REF
+{{- end }}

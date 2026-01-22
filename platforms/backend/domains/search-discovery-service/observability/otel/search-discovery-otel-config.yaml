@@ -1,0 +1,73 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+      http:
+
+  prometheus:
+    config:
+      scrape_configs:
+      - job_name: 'search-discovery'
+        static_configs:
+        - targets: ['localhost:3000']
+        scrape_interval: 15s
+
+processors:
+  batch:
+  memory_limiter:
+    limit_mib: 400
+    spike_limit_mib: 100
+    check_interval: 5s
+
+  attributes:
+    actions:
+    - key: service.name
+      value: search-discovery
+      action: upsert
+    - key: service.version
+      value: 1.0.0
+      action: upsert
+
+  resource:
+    attributes:
+    - key: deployment.environment
+      value: production
+      action: upsert
+
+exporters:
+  otlp:
+    endpoint: "otel-collector:4317"
+    tls:
+      insecure: true
+
+  prometheus:
+    endpoint: "0.0.0.0:8889"
+    namespace: search_discovery
+    const_labels:
+      service: search-discovery
+
+  logging:
+    loglevel: debug
+
+extensions:
+  health_check:
+  pprof:
+  zpages:
+
+service:
+  extensions: [health_check, pprof, zpages]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch, attributes, resource]
+      exporters: [otlp, logging]
+
+    metrics:
+      receivers: [otlp, prometheus]
+      processors: [memory_limiter, batch, attributes, resource]
+      exporters: [otlp, prometheus, logging]
+
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch, attributes, resource]
+      exporters: [otlp, logging]

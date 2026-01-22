@@ -1,0 +1,17 @@
+# Prometheus metrics configuration for Recommendation Engine
+
+# ServiceMonitor configuration
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: recommendation-engine-metrics
+  labels:
+    app: recommendation-engine
+spec:
+  selector:
+    matchLabels:
+      app: recommendation-engine
+  endpoints:
+  - port: http
+    path: /metrics
+    interval: 30s

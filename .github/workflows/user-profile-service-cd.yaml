@@ -1,0 +1,62 @@
+name: User Profile Service CD
+
+on:
+  workflow_run:
+    workflows: ["User Profile Service CI"]
+    types:
+      - completed
+    branches: [main]
+
+jobs:
+  deploy-to-staging:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up kubectl
+      uses: azure/setup-kubectl@v3
+      with:
+        version: 'latest'
+    
+    - name: Set up kubeconfig
+      run: |
+        mkdir -p ~/.kube
+        echo "${{ secrets.KUBECONFIG_STAGING }}" > ~/.kube/config
+    
+    - name: Deploy to staging
+      run: |
+        cd infra/helm/user-profile-service
+        helm upgrade --install user-profile-service . \
+          --namespace staging \
+          --create-namespace \
+          --set image.tag=latest \
+          --set env[0].name=NODE_ENV \
+          --set env[0].value=staging
+
+  deploy-to-production:
+    runs-on: ubuntu-latest
+    needs: deploy-to-staging
+    environment: production
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up kubectl
+      uses: azure/setup-kubectl@v3
+      with:
+        version: 'latest'
+    
+    - name: Set up kubeconfig
+      run: |
+        mkdir -p ~/.kube
+        echo "${{ secrets.KUBECONFIG_PRODUCTION }}" > ~/.kube/config
+    
+    - name: Deploy to production
+      run: |
+        cd infra/helm/user-profile-service
+        helm upgrade --install user-profile-service . \
+          --namespace production \
+          --create-namespace \
+          --set image.tag=latest \
+          --set env[0].name=NODE_ENV \
+          --set env[0].value=production

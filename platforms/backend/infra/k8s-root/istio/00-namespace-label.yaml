@@ -1,0 +1,46 @@
+---
+# Enable sidecar injection for all pods in nexliox namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nexliox
+  labels:
+    istio-injection: enabled
+---
+# Global RequestAuthentication for JWT validation
+apiVersion: security.istio.io/v1beta1
+kind: RequestAuthentication
+metadata:
+  name: jwt-auth-global
+  namespace: nexliox
+spec:
+  jwtRules:
+    - issuer: "https://auth.nexliox.com"
+      jwksUri: "https://auth.nexliox.com/.well-known/jwks.json"
+      audiences: "nexliox-api"
+---
+# PeerAuthentication for mTLS across all services
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default-mtls
+  namespace: nexliox
+spec:
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    8080:
+      mode: STRICT
+    3000:
+      mode: STRICT
+    5000:
+      mode: STRICT
+---
+# Deny all traffic by default, then allow specific routes
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: default-deny-all
+  namespace: nexliox
+spec:
+  {} # This denies all traffic by default

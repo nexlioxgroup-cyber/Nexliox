@@ -1,0 +1,286 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: job-search-service-comprehensive-alerts
+  labels:
+    app: job-search-service
+spec:
+  groups:
+  - name: job-search-service-comprehensive.alerts
+    rules:
+    # Service Availability Alerts
+    - alert: AuthServiceDown
+      expr: up{job="job-search-service"} == 0
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Auth service is down"
+        description: "Auth service has been down for more than 1 minute"
+
+    # Authentication Alerts
+    - alert: HighFailedLoginRate
+      expr: rate(auth_login_failure_total[5m]) > 10
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High failed login rate detected"
+        description: "Failed login rate is {{ $value }} which is above the threshold of 10 per minute"
+
+    - alert: BruteForceAttackDetected
+      expr: rate(auth_login_failure_total{reason="invalid_credentials"}[1m]) > 20
+      for: 30s
+      labels:
+        severity: critical
+      annotations:
+        summary: "Potential brute force attack detected"
+        description: "High rate of invalid credential attempts ({{ $value }} per second) may indicate a brute force attack"
+
+    - alert: AccountLockoutRateHigh
+      expr: rate(auth_account_lock_total[5m]) > 1
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High account lockout rate"
+        description: "Account lockout rate is {{ $value }} per minute, which may indicate security issues"
+
+    # OTP Alerts
+    - alert: HighOTPDeliveryFailureRate
+      expr: rate(auth_otp_delivery_failure_total[5m]) > 0.05
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High OTP delivery failure rate"
+        description: "OTP delivery failure rate is {{ $value }} which is above the threshold of 5%"
+
+    - alert: OTPBounceRateHigh
+      expr: rate(auth_otp_verification_failure_total{reason="invalid_code"}[5m]) > 0.1
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High OTP bounce rate"
+        description: "OTP bounce rate is {{ $value }} which is above the threshold of 10%"
+
+    - alert: OTPExpiredRateHigh
+      expr: rate(auth_otp_verification_failure_total{reason="expired"}[5m]) > 0.05
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High OTP expired rate"
+        description: "OTP expired rate is {{ $value }} which is above the threshold of 5%"
+
+    # Token Alerts
+    - alert: HighTokenRefreshErrorRate
+      expr: rate(auth_token_refresh_errors_total[5m]) > 5
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High token refresh error rate"
+        description: "Token refresh error rate is {{ $value }} which is above the threshold of 5 per minute"
+
+    - alert: HighRefreshTokenRotationFailures
+      expr: rate(auth_refresh_token_rotation_total[5m]) > 100
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Abnormally high refresh token rotation rate"
+        description: "Refresh token rotation rate is {{ $value }} per minute, which may indicate token abuse"
+
+    # Signup Alerts
+    - alert: HighSignupFailureRate
+      expr: rate(auth_signup_failure_total[5m]) > 5
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High signup failure rate"
+        description: "Signup failure rate is {{ $value }} per minute, which may indicate issues with the signup process"
+
+    - alert: SuspiciousSignupActivity
+      expr: rate(auth_signup_failure_total{reason="suspicious_activity"}[5m]) > 1
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Suspicious signup activity detected"
+        description: "Suspicious signup activity rate is {{ $value }} per minute"
+
+    # 2FA Alerts
+    - alert: HighTwoFactorAuthFailureRate
+      expr: rate(auth_two_factor_auth_verification_total{status="failure"}[5m]) > 10
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High 2FA verification failure rate"
+        description: "2FA verification failure rate is {{ $value }} per minute"
+
+    - alert: TwoFactorAuthBypassAttempts
+      expr: rate(auth_two_factor_auth_verification_total{status="failure", method="backup"}[5m]) > 5
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High 2FA backup code usage"
+        description: "High usage of 2FA backup codes ({{ $value }} per minute) may indicate TOTP/SMS issues"
+
+    # User Management Alerts
+    - alert: HighUserTierUpgradeRate
+      expr: rate(auth_user_tier_upgrade_total[5m]) > 50
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Abnormally high user tier upgrade rate"
+        description: "User tier upgrade rate is {{ $value }} per minute, which may indicate promotional abuse"
+
+    - alert: HighUserVerificationRate
+      expr: rate(auth_user_verified_total[5m]) > 100
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Abnormally high user verification rate"
+        description: "User verification rate is {{ $value }} per minute, which may indicate bot activity"
+
+    # Password Reset Alerts
+    - alert: HighPasswordResetRequestRate
+      expr: rate(auth_password_reset_request_total[5m]) > 50
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High password reset request rate"
+        description: "Password reset request rate is {{ $value }} per minute"
+
+    - alert: HighPasswordResetFailureRate
+      expr: rate(auth_password_reset_failure_total[5m]) > 10
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High password reset failure rate"
+        description: "Password reset failure rate is {{ $value }} per minute"
+
+    # Device Management Alerts
+    - alert: HighDeviceContactSaveRate
+      expr: rate(auth_device_contacts_saved_total[5m]) > 1000
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Abnormally high device contact save rate"
+        description: "Device contact save rate is {{ $value }} per minute, which may indicate automated activity"
+
+    # Account Merge Alerts
+    - alert: HighAccountMergeRequestRate
+      expr: rate(auth_account_merge_request_total[5m]) > 10
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High account merge request rate"
+        description: "Account merge request rate is {{ $value }} per minute"
+
+    - alert: HighManualAccountMergeReviewRate
+      expr: rate(auth_account_merge_request_total{requires_review="true"}[5m]) > 5
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High manual account merge review rate"
+        description: "Manual account merge review rate is {{ $value }} per minute"
+
+    # Audit Log Alerts
+    - alert: HighAuditLogRate
+      expr: rate(auth_audit_log_entries_total[5m]) > 1000
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Abnormally high audit log rate"
+        description: "Audit log rate is {{ $value }} per minute, which may indicate automated activity"
+
+    # Rate Limit Alerts
+    - alert: HighRateLimitExceededRate
+      expr: rate(auth_rate_limit_exceeded_total[5m]) > 50
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High rate limit exceeded rate"
+        description: "Rate limit exceeded rate is {{ $value }} per minute"
+
+    # Performance Alerts
+    - alert: HighAuthLatency
+      expr: histogram_quantile(0.95, rate(auth_latency_seconds_bucket[5m])) > 0.5
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High authentication latency"
+        description: "95th percentile authentication latency is {{ $value }} seconds, which is above the threshold of 500ms"
+
+    - alert: CriticalAuthLatency
+      expr: histogram_quantile(0.99, rate(auth_latency_seconds_bucket[5m])) > 1
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Critical authentication latency"
+        description: "99th percentile authentication latency is {{ $value }} seconds, which is above the threshold of 1 second"
+
+    # Session Management Alerts
+    - alert: HighSessionCleanupRate
+      expr: rate(auth_sessions_cleanup_total[5m]) > 1000
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Abnormally high session cleanup rate"
+        description: "Session cleanup rate is {{ $value }} per minute, which may indicate session management issues"
+
+    # Suspicious Activity Alerts
+    - alert: HighSuspiciousActivityRate
+      expr: rate(auth_suspicious_activity_total[5m]) > 1
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "High suspicious activity rate detected"
+        description: "Suspicious activity rate is {{ $value }} which requires immediate attention"
+
+    # Infrastructure Alerts
+    - alert: HighMemoryUsage
+      expr: process_resident_memory_bytes{job="job-search-service"} / 1024 / 1024 > 500
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High memory usage in auth service"
+        description: "Auth service memory usage is {{ $value }} MB, which is above the threshold of 500MB"
+
+    - alert: HighCPUUsage
+      expr: rate(process_cpu_seconds_total{job="job-search-service"}[5m]) > 0.8
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High CPU usage in auth service"
+        description: "Auth service CPU usage is {{ $value }}, which is above the threshold of 80%"
+
+    - alert: DatabaseConnectionIssues
+      expr: rate(auth_database_connection_errors_total[5m]) > 0.1
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Database connection issues in auth service"
+        description: "Auth service is experiencing database connection errors ({{ $value }} per second)"

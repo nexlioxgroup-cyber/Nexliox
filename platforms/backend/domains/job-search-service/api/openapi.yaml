@@ -1,0 +1,847 @@
+openapi: 3.0.3
+info:
+  title: Job Search Service API
+  description: API for job search, applications, and alerts in the Nexliox platform
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: https://api.nexliox.com
+    description: Production server
+
+paths:
+  /jobs/search:
+    post:
+      summary: Search for jobs
+      description: Search for jobs based on various criteria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                keywords:
+                  type: string
+                  description: Keywords to search for in job titles and descriptions
+                location:
+                  type: string
+                  description: Location to search for jobs
+                role:
+                  type: string
+                  description: Job role/category
+                jobType:
+                  type: string
+                  enum: [fulltime, parttime, remote, contract, freelance]
+                  description: Type of job
+                experienceLevel:
+                  type: string
+                  enum: [entry, mid, senior, executive]
+                  description: Experience level required
+                salaryMin:
+                  type: number
+                  description: Minimum salary
+                salaryMax:
+                  type: number
+                  description: Maximum salary
+              example:
+                keywords: "software engineer"
+                location: "San Francisco"
+                role: "Engineering"
+                jobType: "fulltime"
+                experienceLevel: "mid"
+                salaryMin: 100000
+                salaryMax: 150000
+      responses:
+        '200':
+          description: Successful response with job listings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Job'
+        '400':
+          description: Invalid input
+        '500':
+          description: Internal server error
+
+  /jobs/{jobId}:
+    get:
+      summary: Get job details
+      description: Get detailed information about a specific job
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique identifier of the job
+      responses:
+        '200':
+          description: Successful response with job details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '404':
+          description: Job not found
+        '500':
+          description: Internal server error
+
+  /jobs/{jobId}/apply:
+    post:
+      summary: Apply for a job
+      description: Submit an application for a specific job
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique identifier of the job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                coverLetter:
+                  type: string
+                  description: Cover letter for the application
+                resume:
+                  type: string
+                  description: Base64 encoded resume
+              example:
+                coverLetter: "I'm excited to apply for this position..."
+                resume: "base64-encoded-resume"
+      responses:
+        '201':
+          description: Application created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          description: Invalid input
+        '404':
+          description: Job not found
+        '500':
+          description: Internal server error
+
+  /applications:
+    get:
+      summary: Get user applications
+      description: Get all applications for the authenticated user
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [submitted, reviewed, interview, rejected, accepted]
+          description: Filter applications by status
+      responses:
+        '200':
+          description: Successful response with applications
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  applications:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Application'
+        '500':
+          description: Internal server error
+
+  /alerts:
+    post:
+      summary: Create job alert
+      description: Create a new job alert for the user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: Name for the alert
+                keywords:
+                  type: string
+                  description: Keywords to search for in job titles and descriptions
+                location:
+                  type: string
+                  description: Location to search for jobs
+                jobType:
+                  type: string
+                  enum: [fulltime, parttime, remote, contract, freelance]
+                  description: Type of job
+                experienceLevel:
+                  type: string
+                  enum: [entry, mid, senior, executive]
+                  description: Experience level required
+                frequency:
+                  type: string
+                  enum: [daily, weekly]
+                  description: Frequency of alerts
+              required:
+                - name
+                - keywords
+                - location
+                - jobType
+                - experienceLevel
+                - frequency
+              example:
+                name: "Remote Software Jobs"
+                keywords: "software engineer"
+                location: "Remote"
+                jobType: "remote"
+                experienceLevel: "mid"
+                frequency: "daily"
+      responses:
+        '201':
+          description: Alert created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAlert'
+        '400':
+          description: Invalid input
+        '500':
+          description: Internal server error
+    get:
+      summary: Get user job alerts
+      description: Get all job alerts for the authenticated user
+      responses:
+        '200':
+          description: Successful response with job alerts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  alerts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JobAlert'
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the job
+        title:
+          type: string
+          description: Job title
+        company:
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            logo:
+              type: string
+            description:
+              type: string
+            website:
+              type: string
+        location:
+          type: string
+          description: Job location
+        description:
+          type: string
+          description: Detailed job description
+        requirements:
+          type: array
+          items:
+            type: string
+          description: Job requirements
+        responsibilities:
+          type: array
+          items:
+            type: string
+          description: Job responsibilities
+        benefits:
+          type: array
+          items:
+            type: string
+          description: Job benefits
+        salary:
+          type: string
+          description: Salary information
+        jobType:
+          type: string
+          enum: [fulltime, parttime, remote, contract, freelance]
+        experienceLevel:
+          type: string
+          enum: [entry, mid, senior, executive]
+        postedDate:
+          type: string
+          format: date-time
+        applicationDeadline:
+          type: string
+          format: date-time
+        applyLink:
+          type: string
+      required:
+        - id
+        - title
+        - company
+        - location
+        - description
+        - requirements
+        - jobType
+        - experienceLevel
+        - postedDate
+
+    Application:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the application
+        jobId:
+          type: string
+          description: Identifier of the job applied to
+        jobTitle:
+          type: string
+          description: Title of the job applied to
+        company:
+          type: string
+          description: Company name
+        status:
+          type: string
+          enum: [submitted, reviewed, interview, rejected, accepted]
+        appliedDate:
+          type: string
+          format: date-time
+        lastUpdated:
+          type: string
+          format: date-time
+      required:
+        - id
+        - jobId
+        - jobTitle
+        - company
+        - status
+        - appliedDate
+        - lastUpdated
+
+    JobAlert:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the alert
+        name:
+          type: string
+          description: Name of the alert
+        keywords:
+          type: string
+          description: Keywords to search for
+        location:
+          type: string
+          description: Location to search for jobs
+        jobType:
+          type: string
+          enum: [fulltime, parttime, remote, contract, freelance]
+        experienceLevel:
+          type: string
+          enum: [entry, mid, senior, executive]
+        frequency:
+          type: string
+          enum: [daily, weekly]
+        createdDate:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - keywords
+        - location
+        - jobType
+        - experienceLevel
+        - frequency
+        - createdDate
+
+    ConnectionRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the connection request
+        senderId:
+          type: string
+          description: ID of the user sending the request
+        receiverId:
+          type: string
+          description: ID of the user receiving the request
+        status:
+          type: string
+          enum: [pending, accepted, rejected]
+          description: Status of the connection request
+        sentDate:
+          type: string
+          format: date-time
+          description: Date when the request was sent
+        respondedDate:
+          type: string
+          format: date-time
+          description: Date when the request was responded to
+      required:
+        - id
+        - senderId
+        - receiverId
+        - status
+        - sentDate
+
+    ProfessionalProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the professional profile
+        userId:
+          type: string
+          description: ID of the user
+        resumeData:
+          $ref: '#/components/schemas/ResumeData'
+        interviewPrepMaterials:
+          type: array
+          items:
+            $ref: '#/components/schemas/InterviewPrep'
+        createdDate:
+          type: string
+          format: date-time
+          description: Date when the profile was created
+        lastUpdated:
+          type: string
+          format: date-time
+          description: Date when the profile was last updated
+      required:
+        - id
+        - userId
+        - resumeData
+        - interviewPrepMaterials
+        - createdDate
+        - lastUpdated
+
+    ProfessionalProfileRequest:
+      type: object
+      properties:
+        resumeData:
+          $ref: '#/components/schemas/ResumeData'
+        interviewPrepMaterials:
+          type: array
+          items:
+            $ref: '#/components/schemas/InterviewPrep'
+      required:
+        - resumeData
+        - interviewPrepMaterials
+
+    ProfessionalProfileUpdate:
+      type: object
+      properties:
+        resumeData:
+          $ref: '#/components/schemas/ResumeDataUpdate'
+        interviewPrepMaterials:
+          type: array
+          items:
+            $ref: '#/components/schemas/InterviewPrep'
+
+    ResumeData:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the resume
+        userId:
+          type: string
+          description: ID of the user
+        personalInfo:
+          $ref: '#/components/schemas/PersonalInfo'
+        workExperience:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkHistory'
+        education:
+          type: array
+          items:
+            $ref: '#/components/schemas/Education'
+        skills:
+          type: array
+          items:
+            type: string
+        certifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Certification'
+        languages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Language'
+        interests:
+          type: array
+          items:
+            type: string
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        summary:
+          type: string
+      required:
+        - personalInfo
+        - workExperience
+        - education
+        - skills
+
+    ResumeDataUpdate:
+      type: object
+      properties:
+        personalInfo:
+          $ref: '#/components/schemas/PersonalInfo'
+        workExperience:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkHistory'
+        education:
+          type: array
+          items:
+            $ref: '#/components/schemas/Education'
+        skills:
+          type: array
+          items:
+            type: string
+        certifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Certification'
+        languages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Language'
+        interests:
+          type: array
+          items:
+            type: string
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        summary:
+          type: string
+
+    PersonalInfo:
+      type: object
+      properties:
+        firstName:
+          type: string
+          description: First name
+        lastName:
+          type: string
+          description: Last name
+        email:
+          type: string
+          description: Email address
+        phone:
+          type: string
+          description: Phone number
+        location:
+          type: string
+          description: Location
+        headline:
+          type: string
+          description: Professional headline
+        summary:
+          type: string
+          description: Professional summary
+        website:
+          type: string
+          description: Website URL
+      required:
+        - firstName
+        - lastName
+        - email
+
+    WorkHistory:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the work history
+        company:
+          type: string
+          description: Company name
+        title:
+          type: string
+          description: Job title
+        location:
+          type: string
+          description: Job location
+        startDate:
+          type: string
+          format: date-time
+          description: Start date of employment
+        endDate:
+          type: string
+          format: date-time
+          description: End date of employment
+        description:
+          type: string
+          description: Job description
+        currentlyWorking:
+          type: boolean
+          description: Whether currently working at this company
+      required:
+        - company
+        - title
+        - startDate
+        - currentlyWorking
+
+    Education:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the education record
+        school:
+          type: string
+          description: School name
+        degree:
+          type: string
+          description: Degree obtained
+        fieldOfStudy:
+          type: string
+          description: Field of study
+        startDate:
+          type: string
+          format: date-time
+          description: Start date of education
+        endDate:
+          type: string
+          format: date-time
+          description: End date of education
+        description:
+          type: string
+          description: Description of education
+      required:
+        - school
+        - degree
+        - fieldOfStudy
+        - startDate
+
+    Certification:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the certification
+        name:
+          type: string
+          description: Name of the certification
+        issuingOrganization:
+          type: string
+          description: Organization issuing the certification
+        issueDate:
+          type: string
+          format: date-time
+          description: Date when certification was issued
+        expirationDate:
+          type: string
+          format: date-time
+          description: Date when certification expires
+        credentialId:
+          type: string
+          description: Credential ID
+        credentialUrl:
+          type: string
+          description: URL to the credential
+      required:
+        - name
+        - issuingOrganization
+        - issueDate
+
+    Language:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the language
+        proficiency:
+          type: string
+          enum: [elementary, limited, professional, native]
+          description: Proficiency level
+      required:
+        - name
+        - proficiency
+
+    Project:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the project
+        title:
+          type: string
+          description: Project title
+        description:
+          type: string
+          description: Project description
+        startDate:
+          type: string
+          format: date-time
+          description: Start date of the project
+        endDate:
+          type: string
+          format: date-time
+          description: End date of the project
+        url:
+          type: string
+          description: Project URL
+        technologies:
+          type: array
+          items:
+            type: string
+          description: Technologies used in the project
+      required:
+        - title
+        - description
+        - startDate
+
+    InterviewPrep:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the interview prep material
+        title:
+          type: string
+          description: Title of the interview prep material
+        category:
+          type: string
+          enum: [technical, behavioral, situational]
+          description: Category of interview prep material
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/InterviewQuestion'
+        resources:
+          type: array
+          items:
+            type: string
+          description: Additional resources
+      required:
+        - title
+        - category
+        - questions
+        - resources
+
+    InterviewQuestion:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the interview question
+        question:
+          type: string
+          description: The interview question
+        answer:
+          type: string
+          description: Suggested answer
+        category:
+          type: string
+          description: Category of the question
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+          description: Difficulty level
+      required:
+        - question
+        - category
+        - difficulty
+
+    LocalDiscovery:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the local discovery profile
+        userId:
+          type: string
+          description: ID of the user
+        location:
+          type: string
+          description: Location for local job discovery
+        radius:
+          type: number
+          description: Search radius in miles
+        maxDistance:
+          type: number
+          description: Maximum distance for local people discovery
+        lastActive:
+          type: string
+          format: date-time
+          description: Date when the profile was last active
+        isDiscoverable:
+          type: boolean
+          description: Whether the user is discoverable
+        preferredJobTypes:
+          type: array
+          items:
+            type: string
+            enum: [fulltime, parttime, remote, contract, freelance]
+        skillsLookingFor:
+          type: array
+          items:
+            type: string
+          description: Skills the user is looking for in others
+      required:
+        - userId
+        - location
+        - radius
+        - maxDistance
+        - lastActive
+        - isDiscoverable
+        - preferredJobTypes
+        - skillsLookingFor
+
+    LocalDiscoveryUpdate:
+      type: object
+      properties:
+        location:
+          type: string
+          description: Location for local job discovery
+        radius:
+          type: number
+          description: Search radius in miles
+        maxDistance:
+          type: number
+          description: Maximum distance for local people discovery
+        isDiscoverable:
+          type: boolean
+          description: Whether the user is discoverable
+        preferredJobTypes:
+          type: array
+          items:
+            type: string
+            enum: [fulltime, parttime, remote, contract, freelance]
+        skillsLookingFor:
+          type: array
+          items:
+            type: string
+          description: Skills the user is looking for in others

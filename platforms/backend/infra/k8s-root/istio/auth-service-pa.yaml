@@ -1,0 +1,12 @@
+# deployment/k8s/istio/auth-service-pa.yaml
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: auth-service
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: auth-service
+  mtls:
+    mode: STRICT

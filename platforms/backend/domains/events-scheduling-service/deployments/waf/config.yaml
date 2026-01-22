@@ -1,0 +1,30 @@
+waf:
+  enabled: true
+  rules_file: "rules.json"
+  logging:
+    enabled: true
+    level: "info"
+  rate_limiting:
+    enabled: true
+    default_requests_per_minute: 1000
+  sql_injection_protection:
+    enabled: true
+  xss_protection:
+    enabled: true
+  cors:
+    enabled: true
+    allowed_origins:
+      - "https://app.nexliox.com"
+      - "https://studio.nexliox.com"
+    allowed_methods:
+      - "GET"
+      - "POST"
+      - "PUT"
+      - "PATCH"
+      - "DELETE"
+      - "OPTIONS"
+    allowed_headers:
+      - "Content-Type"
+      - "Authorization"
+      - "X-Requested-With"
+    max_age: 86400

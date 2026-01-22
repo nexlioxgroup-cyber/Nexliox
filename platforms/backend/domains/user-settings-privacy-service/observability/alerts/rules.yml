@@ -1,0 +1,47 @@
+groups:
+  - name: user-settings-privacy-service
+    rules:
+      - alert: HighErrorRate
+        expr: rate(http_request_duration_seconds_count{job="user-settings-privacy-service", status=~"5.."}[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate for user-settings-privacy-service"
+          description: "The user-settings-privacy-service is experiencing a high error rate ({{ $value }}%)"
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="user-settings-privacy-service"}[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High latency for user-settings-privacy-service"
+          description: "The user-settings-privacy-service is experiencing high latency ({{ $value }}s)"
+
+      - alert: ServiceDown
+        expr: up{job="user-settings-privacy-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "user-settings-privacy-service is down"
+          description: "The user-settings-privacy-service is not responding to health checks"
+
+      - alert: HighMemoryUsage
+        expr: nodejs_heap_size_used_bytes{job="user-settings-privacy-service"} > 500000000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage for user-settings-privacy-service"
+          description: "The user-settings-privacy-service is using high memory ({{ $value }} bytes)"
+
+      - alert: HighCPUUsage
+        expr: rate(process_cpu_seconds_total{job="user-settings-privacy-service"}[5m]) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage for user-settings-privacy-service"
+          description: "The user-settings-privacy-service is using high CPU ({{ $value }}%)"

@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: opa
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opa
+  namespace: opa
+  labels:
+    app: opa
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: opa
+  template:
+    metadata:
+      labels:
+        app: opa
+    spec:
+      containers:
+        - name: opa
+          image: openpolicyagent/opa:latest
+          args:
+            - "run"
+            - "--server"
+            - "--addr=http://0.0.0.0:8181"
+            - "--diagnostic-addr=0.0.0.0:8282"
+            - "--set=decision_logs.console=true"
+            - "--set=bundles.nexliox-api.resource=bundles/rbac.tar.gz"
+            - "--config-file=/config/config.yaml"
+          volumeMounts:
+            - name: config
+              mountPath: /config
+          ports:
+            - containerPort: 8181
+              name: http
+            - containerPort: 8282
+              name: diagnostic
+            - containerPort: 9191
+              name: grpc
+          livenessProbe:
+            httpGet:
+              path: /health?plugins
+              port: 8282
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health?plugins
+              port: 8282
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: config
+          configMap:
+            name: opa-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opa
+  namespace: opa
+spec:
+  selector:
+    app: opa
+  ports:
+    - name: http
+      port: 8181
+      targetPort: 8181
+    - name: grpc
+      port: 9191
+      targetPort: 9191
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opa-config
+  namespace: opa
+data:
+  config.yaml: |
+    services:
+      nexliox-api:
+        url: https://api.nexliox.com/v1
+
+    labels:
+      app: nexliox-opa
+
+    bundles:
+      authz:
+        service: nexliox-api
+        resource: bundles/rbac.tar.gz
+        polling:
+          min_delay_seconds: 60
+          max_delay_seconds: 120
+
+    decision_logs:
+      console: true
+
+    default_decision: /rbac/allow
+
+    plugins:
+      envoy_ext_authz_grpc:
+        addr: :9191
+        query: data.rbac.allow

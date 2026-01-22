@@ -1,0 +1,34 @@
+﻿{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.4",
+  "serialNumber": "urn:uuid:3e67c1f0-8b1a-4c3e-9f8d-2a4c6b8e0f1a",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2025-12-09T10:00:00Z",
+    "tools": [
+      {
+        "vendor": "CycloneDX",
+        "name": "Node.js module"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "name": "chat-calls-service",
+      "version": "1.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "fastify",
+      "version": "4.25.0",
+      "purl": "pkg:npm/fastify@4.25.0"
+    },
+    {
+      "type": "library",
+      "name": "ws",
+      "version": "8.17.2",
+      "purl": "pkg:npm/ws@8.17.2"
+    }
+  ]
+}

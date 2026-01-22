@@ -1,0 +1,285 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/events-scheduling-service
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linter
+        run: npm run lint
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nexliox_events_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm run test:unit
+        env:
+          NEXLIOX_EVENTS_SCHEDULING_DB_HOST: localhost
+          NEXLIOX_EVENTS_SCHEDULING_DB_PORT: 5432
+          NEXLIOX_EVENTS_SCHEDULING_DB_NAME: nexliox_events_test
+          NEXLIOX_EVENTS_SCHEDULING_DB_USER: postgres
+          NEXLIOX_EVENTS_SCHEDULING_DB_PASSWORD: postgres
+
+      - name: Run integration tests
+        run: npm run test:integration
+        env:
+          NEXLIOX_EVENTS_SCHEDULING_DB_HOST: localhost
+          NEXLIOX_EVENTS_SCHEDULING_DB_PORT: 5432
+          NEXLIOX_EVENTS_SCHEDULING_DB_NAME: nexliox_events_test
+          NEXLIOX_EVENTS_SCHEDULING_DB_USER: postgres
+          NEXLIOX_EVENTS_SCHEDULING_DB_PASSWORD: postgres
+
+      - name: Run contract tests
+        run: npm run test:contract
+        env:
+          NEXLIOX_EVENTS_SCHEDULING_DB_HOST: localhost
+          NEXLIOX_EVENTS_SCHEDULING_DB_PORT: 5432
+          NEXLIOX_EVENTS_SCHEDULING_DB_NAME: nexliox_events_test
+          NEXLIOX_EVENTS_SCHEDULING_DB_USER: postgres
+          NEXLIOX_EVENTS_SCHEDULING_DB_PASSWORD: postgres
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          file: ./coverage/lcov.info
+          flags: unittests
+          name: codecov-umbrella
+          fail_ci_if_error: true
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: platforms/backend/domains/events-scheduling-service/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          cd platforms/backend/domains/events-scheduling-service
+          npm ci
+
+      - name: Build application
+        run: |
+          cd platforms/backend/domains/events-scheduling-service
+          npm run build
+
+      - name: Check for TypeScript errors
+        run: |
+          cd platforms/backend/domains/events-scheduling-service
+          npx tsc --noEmit
+
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: [lint, test, build]
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+  
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+  
+    - name: Login to GitHub Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+  
+    - name: Extract metadata (tags, labels) for Docker
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+        tags: |
+          type=ref,event=branch
+          type=ref=event=pr
+          type=sha,prefix=
+          type=raw,value=latest,enable={{is_default_branch}}
+  
+    - name: Build and push Docker image
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        file: ./platforms/backend/domains/events-scheduling-service/Dockerfile
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+
+  security-scan:
+    runs-on: ubuntu-latest
+    needs: [lint, test, build]
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Run Trivy vulnerability scanner in repo mode
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+        severity: 'CRITICAL,HIGH'
+
+    - name: Upload Trivy scan results to GitHub Security tab
+      uses: github/codeql-action/upload-sarif@v3
+      if: always()
+      with:
+        sarif_file: 'trivy-results.sarif'
+
+    - name: Run Docker Security Scan
+      if: github.ref == 'refs/heads/main'
+      run: |
+        docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --security-checks vuln,config ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+
+  sbom-generation:
+    runs-on: ubuntu-latest
+    needs: docker-build
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Run Syft
+      uses: anchore/sbom-action@v0
+      with:
+        image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+        format: spdx-json
+        upload-artifact: true
+        upload-attestation: true
+
+    - name: Install cosign
+      uses: sigstore/cosign-installer@v3
+
+    - name: Sign container image
+      run: |
+        cosign sign --yes ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+      env:
+        COSIGN_KEY: ${{ secrets.COSIGN_KEY }}
+        COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+
+    - name: Attest container image
+      run: |
+        cosign attest --predicate sbom.spdx.json --type spdxjson --yes ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+      env:
+        COSIGN_KEY: ${{ secrets.COSIGN_KEY }}
+        COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          cd platforms/backend/domains/events-scheduling-service
+          npm ci
+
+      - name: Run npm audit
+        run: |
+          cd platforms/backend/domains/events-scheduling-service
+          npm audit --audit-level high
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          ignore-unfixed: true
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+
+      - name: Upload Trivy scan results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+      - name: Run secret scanning
+        run: |
+          cd platforms/backend/domains/events-scheduling-service
+          pip install detect-secrets
+          detect-secrets scan > secrets-report.json || echo "Secrets scan completed"
+          if [ -s secrets-report.json ]; then
+            echo "Potential secrets found:"
+            cat secrets-report.json
+            exit 1
+          fi
+
+      - name: Run Snyk security scan
+        uses: snyk/actions/node@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=high
+

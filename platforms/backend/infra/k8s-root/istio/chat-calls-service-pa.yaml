@@ -1,0 +1,12 @@
+# deployment/k8s/istio/chat-calls-service-pa.yaml
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: chat-calls-service
+  namespace: nexliox
+spec:
+  selector:
+    matchLabels:
+      app: chat-calls-service
+  mtls:
+    mode: STRICT

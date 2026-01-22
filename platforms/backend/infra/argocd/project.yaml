@@ -1,0 +1,69 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: nexliox-project
+  namespace: argocd
+spec:
+  description: Nexliox Platform Project
+  
+  # Allow manifests to deploy from any Git repository
+  sourceRepos:
+  - '*'
+  
+  # Permit applications to deploy to multiple namespaces
+  destinations:
+  - namespace: nexliox
+    server: https://kubernetes.default.svc
+  - namespace: argocd
+    server: https://kubernetes.default.svc
+  - namespace: staging
+    server: https://kubernetes.default.svc
+  - namespace: production
+    server: https://kubernetes.default.svc
+    
+  # Deny all cluster-scoped resources except Namespace
+  clusterResourceWhitelist:
+  - group: ''
+    kind: Namespace
+  
+  # Allow all namespaced-scoped resources except specific ones
+  namespaceResourceBlacklist:
+  - group: ''
+    kind: ResourceQuota
+  - group: ''
+    kind: LimitRange
+  - group: ''
+    kind: NetworkPolicy
+  
+  roles:
+  # A role which provides read-only access to all applications in the project
+  - name: read-only
+    description: Read-only privileges to nexliox-project
+    policies:
+    - p, proj:nexliox-project:read-only, applications, get, nexliox-project/*, allow
+    groups:
+    - nexliox-readonly
+    
+  # A role which provides sync privileges to dev applications
+  - name: sync-dev
+    description: Sync privileges for dev applications
+    policies:
+    - p, proj:nexliox-project:sync-dev, applications, sync, nexliox-project/dev-*, allow
+    groups:
+    - nexliox-dev
+    
+  # A role which provides sync privileges to staging applications
+  - name: sync-staging
+    description: Sync privileges for staging applications
+    policies:
+    - p, proj:nexliox-project:sync-staging, applications, sync, nexliox-project/staging-*, allow
+    groups:
+    - nexliox-staging
+    
+  # A role which provides sync privileges to production applications
+  - name: sync-production
+    description: Sync privileges for production applications
+    policies:
+    - p, proj:nexliox-project:sync-production, applications, sync, nexliox-project/production-*, allow
+    groups:
+    - nexliox-production

@@ -1,0 +1,125 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "User Settings & Privacy Service",
+    "tags": ["user-settings", "privacy", "microservice"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "5s",
+    "panels": [
+      {
+        "id": 1,
+        "type": "graph",
+        "title": "Request Rate",
+        "gridPos": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 8
+        },
+        "targets": [
+          {
+            "expr": "rate(http_request_total{job=\"user-settings-privacy-service\"}[5m])",
+            "legendFormat": "{{method}} {{path}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "reqps",
+            "show": true
+          },
+          {
+            "format": "reqps",
+            "show": true
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "type": "graph",
+        "title": "Error Rate",
+        "gridPos": {
+          "x": 12,
+          "y": 0,
+          "w": 12,
+          "h": 8
+        },
+        "targets": [
+          {
+            "expr": "rate(http_request_duration_seconds_count{job=\"user-settings-privacy-service\", status=~\"5..\"}[5m])",
+            "legendFormat": "{{method}} {{path}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "reqps",
+            "show": true
+          },
+          {
+            "format": "reqps",
+            "show": true
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "type": "graph",
+        "title": "Latency (95th percentile)",
+        "gridPos": {
+          "x": 0,
+          "y": 8,
+          "w": 12,
+          "h": 8
+        },
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=\"user-settings-privacy-service\"}[5m]))",
+            "legendFormat": "{{method}} {{path}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "s",
+            "show": true
+          },
+          {
+            "format": "s",
+            "show": true
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "type": "graph",
+        "title": "Active Connections",
+        "gridPos": {
+          "x": 12,
+          "y": 8,
+          "w": 12,
+          "h": 8
+        },
+        "targets": [
+          {
+            "expr": "nodejs_active_handles{job=\"user-settings-privacy-service\", type=\"TCPWRAP\"}",
+            "legendFormat": "TCP Connections",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "short",
+            "show": true
+          },
+          {
+            "format": "short",
+            "show": true
+          }
+        ]
+      }
+    ]
+  }
+}

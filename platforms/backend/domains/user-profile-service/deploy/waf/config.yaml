@@ -1,0 +1,25 @@
+# WAF Configuration for User Profile Service
+
+waf:
+  enabled: true
+  rules_file: "rules.json"
+  block_mode: true
+  log_level: "info"
+  
+  # Rate limiting
+  rate_limiting:
+    enabled: true
+    requests_per_minute: 1000
+    burst_limit: 2000
+    
+  # IP filtering
+  ip_filtering:
+    enabled: true
+    whitelist: []
+    blacklist: []
+    
+  # Content filtering
+  content_filtering:
+    enabled: true
+    max_profile_field_length: 1000
+    allowed_mime_types: []

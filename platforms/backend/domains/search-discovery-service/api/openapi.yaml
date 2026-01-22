@@ -1,0 +1,1645 @@
+openapi: 3.1.0
+info:
+  title: Search & Discovery API
+  description: Unified search across content types with semantic ranking for Nexliox
+  version: 1.0.0
+  contact:
+    name: Nexliox Engineering
+    email: engineering@nexliox.com
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: https://search-discovery.nexliox.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the Search & Discovery service
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: search-discovery
+
+  /search:
+    get:
+      summary: Search content
+      description: Perform a full-text search across content types
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Search query text
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Content type to search (posts, users, videos, products, communities)
+        - name: filters
+          in: query
+          required: false
+          schema:
+            type: string
+          description: JSON-encoded filters
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+          description: Page number
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: Number of results per page
+        - name: lat
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+          description: Latitude for geo-search (requires lon)
+        - name: lon
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+          description: Longitude for geo-search (requires lat)
+        - name: radius
+          in: query
+          required: false
+          schema:
+            type: number
+            default: 10
+          description: Search radius in specified units
+        - name: unit
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [km, mi]
+            default: km
+          description: Unit for radius (kilometers or miles)
+        
+        # Polygon-based geo-search parameters
+        - name: polygonPoints
+          in: query
+          required: false
+          schema:
+            type: string
+          description: JSON array of {lat, lon} points for polygon-based geo-search
+          
+        # Bounding box geo-search parameters
+        - name: topLeftLat
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+          description: Top-left latitude for bounding box geo-search
+        - name: topLeftLon
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+          description: Top-left longitude for bounding box geo-search
+        - name: bottomRightLat
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+          description: Bottom-right latitude for bounding box geo-search
+        - name: bottomRightLon
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+          description: Bottom-right longitude for bounding box geo-search
+          
+        # Geo-shape search parameters
+        - name: geoShapeType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [envelope, polygon, multipolygon, linestring, multilinestring, geometrycollection, point, multipoint]
+          description: Type of geo-shape for geo-shape search
+        - name: geoShapeCoordinates
+          in: query
+          required: false
+          schema:
+            type: string
+          description: JSON representation of coordinates for geo-shape search
+        - name: optimizeFor
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [speed, accuracy, relevance]
+          description: Optimization hint for search performance
+        - name: profileQuery
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [true, false]
+          description: Enable query profiling for performance analysis
+        
+        # Highlighting options
+        - name: highlightFields
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated list of fields to highlight
+        - name: highlightNumberOfFragments
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Number of fragments to return per field
+        - name: highlightFragmentSize
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Size of each fragment in characters
+        - name: highlightPreTags
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated list of pre tags
+        - name: highlightPostTags
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated list of post tags
+        - name: highlightEncoder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [default, html]
+          description: Encoder to use for highlighting
+        - name: highlightType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [unified, plain, fvh, postings]
+          description: Type of highlighter to use
+        - name: highlightRequireFieldMatch
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [true, false]
+          description: Require field match for highlighting
+        - name: highlightBoundaryChars
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Boundary characters for highlighting
+        - name: highlightMaxAnalyzedOffset
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Maximum number of analyzed characters
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SearchResult'
+                  total:
+                    type: integer
+                  facets:
+                    type: object
+                  aggregations:
+                    type: object
+                  profile:
+                    type: object
+                    description: Query profiling information when profileQuery is enabled
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /search/personalized:
+    get:
+      summary: Perform personalized search
+      description: Perform a personalized search based on user behavior and preferences
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Search query text
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+          description: User ID for personalization
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Content type to search
+        - name: filters
+          in: query
+          required: false
+          schema:
+            type: string
+          description: JSON-encoded filters
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+          description: Page number
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: Number of results per page
+      responses:
+        '200':
+          description: Personalized search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    score:
+                      type: number
+                    personalizationBoost:
+                      type: number
+                    relevanceScore:
+                      type: number
+                    freshnessScore:
+                      type: number
+                    popularityScore:
+                      type: number
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /search/personalized/interaction:
+    post:
+      summary: Update user interaction
+      description: Update user interaction data for personalization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  description: User ID
+                contentId:
+                  type: string
+                  description: Content ID
+                interactionType:
+                  type: string
+                  enum: [view, like, share, comment, skip]
+                  description: Type of interaction
+                score:
+                  type: number
+                  description: Interaction score
+              required:
+                - userId
+                - contentId
+                - interactionType
+      responses:
+        '200':
+          description: Interaction updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /search/personalized/preferences:
+    post:
+      summary: Update user preferences
+      description: Update user preferences for personalization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  description: User ID
+                category:
+                  type: string
+                  description: Content category
+                weight:
+                  type: number
+                  description: Preference weight
+              required:
+                - userId
+                - category
+                - weight
+      responses:
+        '200':
+          description: Preferences updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /search/personalized/recommendations:
+    get:
+      summary: Get personalized recommendations
+      description: Get personalized content recommendations
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+          description: User ID for personalization
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: Number of recommendations to return
+      responses:
+        '200':
+          description: Personalized recommendations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    score:
+                      type: number
+                    personalizationBoost:
+                      type: number
+                    relevanceScore:
+                      type: number
+                    freshnessScore:
+                      type: number
+                    popularityScore:
+                      type: number
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /search/semantic:
+    post:
+      summary: Semantic search
+      description: Perform a semantic search using vector embeddings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                queryVector:
+                  type: array
+                  items:
+                    type: number
+                  description: Query vector for semantic search
+                type:
+                  type: string
+                  description: Content type to search
+                filters:
+                  type: object
+                  description: Additional filters
+                page:
+                  type: integer
+                  description: Page number
+                size:
+                  type: integer
+                  description: Number of results per page
+              required:
+                - queryVector
+      responses:
+        '200':
+          description: Semantic search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchResult'
+        '500':
+          description: Internal server error
+
+  /search/autocomplete:
+    get:
+      summary: Get autocomplete suggestions
+      description: Get autocomplete suggestions for a partial query
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Partial query text
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Content type to search
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: Maximum number of suggestions to return
+      responses:
+        '200':
+          description: Autocomplete suggestions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AutocompleteResult'
+                  total:
+                    type: integer
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /discovery/trending:
+    get:
+      summary: Get trending topics
+      description: Get trending topics based on engagement with multi-time window analysis
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [global, region]
+          description: Scope of trending topics
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Region for regional trending (required if scope is region)
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Content type to filter
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: Maximum number of topics to return
+        - name: timeWindows
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated list of time windows in hours for multi-time window analysis
+        - name: engagementThreshold
+          in: query
+          required: false
+          schema:
+            type: number
+            default: 3.0
+          description: Engagement threshold multiplier for trending detection
+      responses:
+        '200':
+          description: Trending topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrendingResult'
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /discovery/trending/predictions:
+    get:
+      summary: Get predicted trending topics
+      description: Get predicted trending topics using machine learning models
+      parameters:
+        - name: timeframe
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [1h, 3h, 6h, 12h, 24h, 7d]
+            default: 24h
+          description: Timeframe for prediction
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 50
+          description: Maximum number of topics to return
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Region filter for regional trending
+      responses:
+        '200':
+          description: Predicted trending topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    topic:
+                      type: string
+                    type:
+                      type: string
+                    predictedScore:
+                      type: number
+                    confidence:
+                      type: number
+                    timeframe:
+                      type: string
+                      enum: [1h, 3h, 6h, 12h, 24h, 7d]
+                    factors:
+                      type: object
+                      properties:
+                        historicalTrend:
+                          type: number
+                        velocity:
+                          type: number
+                        acceleration:
+                          type: number
+                        seasonality:
+                          type: number
+                        recentActivity:
+                          type: number
+        '500':
+          description: Internal server error
+
+  /discovery/trending/predictions/evaluate:
+    get:
+      summary: Evaluate prediction accuracy
+      description: Evaluate the accuracy of trending predictions
+      responses:
+        '200':
+          description: Prediction accuracy metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meanAbsoluteError:
+                    type: number
+                  precision:
+                    type: number
+                  recall:
+                    type: number
+                  f1Score:
+                    type: number
+        '500':
+          description: Internal server error
+
+  /compliance/test/reindex:
+    post:
+      summary: Run a reindex test
+      description: Run a reindex test for compliance verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contentType:
+                  type: string
+                totalItems:
+                  type: integer
+                  default: 1000
+              required:
+                - contentType
+      responses:
+        '200':
+          description: Test results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  operationId:
+                    type: string
+                  success:
+                    type: boolean
+                  duration:
+                    type: number
+                  processedItems:
+                    type: number
+                  failedItems:
+                    type: number
+                  message:
+                    type: string
+        '500':
+          description: Internal server error
+
+  /compliance/test/rollback:
+    post:
+      summary: Run a rollback test
+      description: Run a rollback test for compliance verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reindexOperationId:
+                  type: string
+              required:
+                - reindexOperationId
+      responses:
+        '200':
+          description: Test results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  operationId:
+                    type: string
+                  success:
+                    type: boolean
+                  duration:
+                    type: number
+                  processedItems:
+                    type: number
+                  failedItems:
+                    type: number
+                  message:
+                    type: string
+        '500':
+          description: Internal server error
+
+  /compliance/test/generate-data:
+    post:
+      summary: Generate test data
+      description: Generate test data for reindexing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contentType:
+                  type: string
+                count:
+                  type: integer
+              required:
+                - contentType
+                - count
+      responses:
+        '200':
+          description: Test data generation results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  count:
+                    type: number
+        '500':
+          description: Internal server error
+
+  /compliance/embedding-consistency/monitor:
+    post:
+      summary: Monitor embedding consistency for a model update
+      description: Monitor embedding consistency for a model update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                modelName:
+                  type: string
+                modelVersion:
+                  type: string
+                referenceModelName:
+                  type: string
+                referenceModelVersion:
+                  type: string
+                threshold:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+                  default: 0.95
+              required:
+                - modelName
+                - modelVersion
+      responses:
+        '200':
+          description: Monitoring results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  checkId:
+                    type: string
+                  success:
+                    type: boolean
+                  consistencyScore:
+                    type: number
+                  message:
+                    type: string
+        '500':
+          description: Internal server error
+
+  /compliance/embedding-consistency/comprehensive-check:
+    post:
+      summary: Run a comprehensive consistency check across multiple models
+      description: Run a comprehensive consistency check across multiple models
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                models:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      version:
+                        type: string
+                      referenceName:
+                        type: string
+                      referenceVersion:
+                        type: string
+                    required:
+                      - name
+                      - version
+                threshold:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+                  default: 0.95
+              required:
+                - models
+      responses:
+        '200':
+          description: Array of check results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    modelName:
+                      type: string
+                    modelVersion:
+                      type: string
+                    checkId:
+                      type: string
+                    success:
+                      type: boolean
+                    consistencyScore:
+                      type: number
+                    message:
+                      type: string
+        '500':
+          description: Internal server error
+
+  /compliance/embedding-consistency/history/{modelName}:
+    get:
+      summary: Get consistency history for a model
+      description: Get consistency history for a model
+      parameters:
+        - name: modelName
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Array of historical consistency checks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    modelName:
+                      type: string
+                    modelVersion:
+                      type: string
+                    consistencyScore:
+                      type: number
+                    timestamp:
+                      type: string
+                      format: date-time
+                    status:
+                      type: string
+        '500':
+          description: Internal server error
+
+  /monitoring/semantic-drift:
+    get:
+      summary: Get semantic drift monitoring status
+      description: Get the current status of semantic drift monitoring
+      responses:
+        '200':
+          description: Semantic drift monitoring status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isMonitoring:
+                    type: boolean
+                  driftThreshold:
+                    type: number
+                  checkInterval:
+                    type: number
+                  lastCheckTime:
+                    type: string
+                    format: date-time
+                  lastDriftScore:
+                    type: number
+        '500':
+          description: Internal server error
+
+  /monitoring/semantic-drift/start:
+    post:
+      summary: Start semantic drift monitoring
+      description: Start monitoring for semantic drift
+      responses:
+        '200':
+          description: Monitoring started successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  status:
+                    type: string
+        '500':
+          description: Internal server error
+
+  /monitoring/semantic-drift/stop:
+    post:
+      summary: Stop semantic drift monitoring
+      description: Stop monitoring for semantic drift
+      responses:
+        '200':
+          description: Monitoring stopped successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  status:
+                    type: string
+        '500':
+          description: Internal server error
+
+  /monitoring/semantic-drift/configure:
+    post:
+      summary: Configure semantic drift monitoring
+      description: Configure semantic drift monitoring parameters
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                driftThreshold:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+                checkInterval:
+                  type: number
+                  minimum: 1000
+      responses:
+        '200':
+          description: Configuration updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  driftThreshold:
+                    type: number
+                  checkInterval:
+                    type: number
+        '500':
+          description: Internal server error
+
+  /monitoring/indexing-throttling:
+    get:
+      summary: Get indexing throttling status
+      description: Get the current status of indexing throttling
+      responses:
+        '200':
+          description: Indexing throttling status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isPeakTime:
+                    type: boolean
+                  baseDelay:
+                    type: number
+                  peakDelay:
+                    type: number
+                  currentDelay:
+                    type: number
+                  requestCount:
+                    type: number
+                  errorCount:
+                    type: number
+                  errorRate:
+                    type: number
+                  isTrafficBurst:
+                    type: boolean
+        '500':
+          description: Internal server error
+
+  /monitoring/indexing-throttling/configure:
+    post:
+      summary: Configure indexing throttling
+      description: Configure indexing throttling parameters
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                peakHours:
+                  type: array
+                  items:
+                    type: integer
+                baseThrottleDelay:
+                  type: integer
+                  minimum: 0
+                peakThrottleDelay:
+                  type: integer
+                  minimum: 0
+                adaptiveThrottlingEnabled:
+                  type: boolean
+                burstProtectionEnabled:
+                  type: boolean
+                burstThreshold:
+                  type: integer
+                  minimum: 1
+                burstDelay:
+                  type: integer
+                  minimum: 0
+                burstCooldown:
+                  type: integer
+                  minimum: 1000
+      responses:
+        '200':
+          description: Configuration updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        '500':
+          description: Internal server error
+
+  /discovery/trending/analyze:
+    post:
+      summary: Perform comprehensive trending analysis
+      description: Perform comprehensive trending analysis with multiple time windows
+      responses:
+        '200':
+          description: Analysis started successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  status:
+                    type: string
+        '500':
+          description: Internal server error
+
+  /discovery/hyper-local:
+    get:
+      summary: Discover hyper-local content
+      description: Discover content (people, stories, trends) within a configurable radius
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+          description: Latitude for center point
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+          description: Longitude for center point
+        - name: radius
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 500
+            maximum: 5000
+          description: Radius in meters (500m to 5000m)
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [people, stories, trends, all]
+          description: Type of content to discover
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: User ID for personalization
+        - name: excludeInvisible
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [true, false]
+          description: Exclude invisible profiles
+        - name: zeroAlgorithm
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [true, false]
+          description: Use zero-algorithm mode
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+          description: Page number
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: Page size
+        - name: minRadius
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 500
+          description: Minimum allowed radius
+        - name: maxRadius
+          in: query
+          required: false
+          schema:
+            type: integer
+            maximum: 5000
+          description: Maximum allowed radius
+      responses:
+        '200':
+          description: Hyper-local discovery results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/HyperLocalResult'
+                  total:
+                    type: integer
+                  radiusMeters:
+                    type: integer
+                  centerLocation:
+                    type: object
+                    properties:
+                      lat:
+                        type: number
+                      lon:
+                        type: number
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /discovery/local-people:
+    get:
+      summary: Discover local people
+      description: Find people with similar interests within a configurable radius
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+          description: Latitude for center point
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+          description: Longitude for center point
+        - name: radius
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 500
+            maximum: 5000
+          description: Radius in meters (500m to 5000m)
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: User ID for personalization
+        - name: interests
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated list of interests
+        - name: excludeInvisible
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [true, false]
+          description: Exclude invisible profiles
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+          description: Page number
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: Page size
+      responses:
+        '200':
+          description: Local people discovery results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/HyperLocalResult'
+                  total:
+                    type: integer
+                  radiusMeters:
+                    type: integer
+                  centerLocation:
+                    type: object
+                    properties:
+                      lat:
+                        type: number
+                      lon:
+                        type: number
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /discovery/local-stories:
+    get:
+      summary: Discover local stories
+      description: Find local stories and micro-community trends within a configurable radius
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+          description: Latitude for center point
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+          description: Longitude for center point
+        - name: radius
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 500
+            maximum: 5000
+          description: Radius in meters (500m to 5000m)
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: User ID for personalization
+        - name: storyTypes
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated list of story types
+        - name: excludeInvisible
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [true, false]
+          description: Exclude invisible profiles
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+          description: Page number
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: Page size
+      responses:
+        '200':
+          description: Local stories discovery results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/HyperLocalResult'
+                  total:
+                    type: integer
+                  radiusMeters:
+                    type: integer
+                  centerLocation:
+                    type: object
+                    properties:
+                      lat:
+                        type: number
+                      lon:
+                        type: number
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /privacy/invisible-mode:
+    post:
+      summary: Set invisible profile mode
+      description: Set user's invisible profile mode (search visibility)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  description: User ID
+                invisible:
+                  type: boolean
+                  description: Whether to set invisible mode
+              required:
+                - userId
+                - invisible
+      responses:
+        '200':
+          description: Invisible mode updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+  /discovery/zero-algorithm:
+    get:
+      summary: Get zero-algorithm results
+      description: Get hyper-local results without any algorithmic personalization
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+          description: Latitude for center point
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+          description: Longitude for center point
+        - name: radius
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 500
+            maximum: 5000
+          description: Radius in meters (500m to 5000m)
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Type of content to discover
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: User ID
+        - name: excludeInvisible
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [true, false]
+          description: Exclude invisible profiles
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+          description: Page number
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: Page size
+      responses:
+        '200':
+          description: Zero-algorithm results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/HyperLocalResult'
+                  total:
+                    type: integer
+                  radiusMeters:
+                    type: integer
+                  centerLocation:
+                    type: object
+                    properties:
+                      lat:
+                        type: number
+                      lon:
+                        type: number
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+    SearchResult:
+      type: object
+      properties:
+        id:
+          type: string
+        canonicalId:
+          type: string
+        type:
+          type: string
+        text:
+          type: string
+        score:
+          type: number
+        highlights:
+          type: object
+        location:
+          type: object
+          properties:
+            lat:
+              type: number
+              format: double
+            lon:
+              type: number
+              format: double
+
+    AutocompleteResult:
+      type: object
+      properties:
+        text:
+          type: string
+        type:
+          type: string
+        score:
+          type: number
+
+    TrendingResult:
+      type: object
+      properties:
+        text:
+          type: string
+        type:
+          type: string
+        score:
+          type: number
+        engagementBaseline:
+          type: number
+        currentEngagement:
+          type: number
+        velocity:
+          type: number
+        acceleration:
+          type: number
+        timeWindowScores:
+          type: object
+          additionalProperties:
+            type: number
+        region:
+          type: string
+        scope:
+          type: string
+          enum: [global, region]
+
+    HyperLocalResult:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        text:
+          type: string
+        score:
+          type: number
+        distance:
+          type: number
+          description: Distance in meters from user
+        location:
+          type: object
+          properties:
+            lat:
+              type: number
+              format: double
+            lon:
+              type: number
+              format: double
+        privacyFlags:
+          type: object
+          properties:
+            searchVisibility:
+              type: boolean
+            invisibleMode:
+              type: boolean

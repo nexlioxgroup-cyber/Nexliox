@@ -1,0 +1,23 @@
+# OpenTelemetry Configuration for User Profile Service
+
+otel:
+  enabled: true
+  endpoint: "http://otel-collector:4317"
+  service_name: "user-profile-service"
+  service_version: "1.0.0"
+  
+  # Tracing configuration
+  tracing:
+    enabled: true
+    sampler: "always_on"
+    exporter: "otlp"
+    
+  # Metrics configuration
+  metrics:
+    enabled: true
+    exporter: "otlp"
+    
+  # Logging configuration
+  logging:
+    enabled: true
+    exporter: "otlp"

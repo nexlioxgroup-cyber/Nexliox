@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: help-support-service
+  labels:
+    app: help-support-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: help-support-service
+  template:
+    metadata:
+      labels:
+        app: help-support-service
+    spec:
+      serviceAccountName: help-support-service
+      containers:
+      - name: help-support-service
+        image: nexliox/help-support-service:latest
+        ports:
+        - containerPort: 3000
+        env:
+        - name: PORT
+          value: "3000"
+        - name: HOST
+          value: "0.0.0.0"
+        - name: DB_HOST
+          value: "postgres"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "help_support_db"
+        - name: DB_USER
+          value: "help_support_user"
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: help-support-db-secret
+              key: password
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: help-support-jwt-secret
+              key: secret
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 15
+          periodSeconds: 20

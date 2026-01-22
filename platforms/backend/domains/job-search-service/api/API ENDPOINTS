@@ -1,0 +1,43 @@
+# Job Search Service API Endpoints
+
+## Job Search
+POST /jobs/search - Search for jobs based on criteria
+GET /jobs/{jobId} - Get job details by ID
+
+## Applications
+POST /jobs/{jobId}/apply - Apply for a job
+GET /applications - Get user's applications
+
+## Alerts
+POST /alerts - Create a job alert
+GET /alerts - Get user's job alerts
+
+## Professional Networking (ProLink)
+POST /connections/request - Send a connection request to another user
+POST /connections/request/{requestId}/respond - Respond to a connection request
+GET /connections/requests/pending - Get pending connection requests
+GET /connections - Get user's connections
+
+## Job Discovery
+POST /jobs/discover - Discover jobs based on user preferences
+
+## Professional Profile
+POST /profiles/professional - Create professional profile
+GET /profiles/professional - Get professional profile
+PUT /profiles/professional - Update professional profile
+
+## Resume Builder
+POST /resume - Create resume data
+PUT /resume - Update resume data
+
+## Interview Preparation
+POST /interview-prep - Create interview prep material
+GET /interview-prep - Get interview prep materials
+
+## Local Discovery
+POST /local-discovery - Create local discovery profile
+GET /local-discovery - Get local discovery profile
+PUT /local-discovery - Update local discovery profile
+DELETE /local-discovery - Delete local discovery profile
+GET /local-discovery/nearby - Find nearby users
+POST /local-discovery/search - Search local users

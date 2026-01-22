@@ -1,0 +1,33 @@
+{
+  "name": "@nexliox/sdk",
+  "version": "1.0.0",
+  "description": "SDK for Nexliox platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc -w",
+    "test": "jest",
+    "test:watch": "jest --watch"
+  },
+  "keywords": [
+    "sdk",
+    "client",
+    "nexliox"
+  ],
+  "author": "Nexliox Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/node-fetch": "^2.6.13",
+    "node-fetch": "^3.3.2",
+    "typescript": "^5.2.2"
+  },
+  "dependencies": {
+    "@nexliox/logger": "file:../logger",
+    "@nexliox/types": "file:../types"
+  }
+}

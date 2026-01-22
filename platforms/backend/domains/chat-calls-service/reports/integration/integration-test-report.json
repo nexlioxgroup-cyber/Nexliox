@@ -1,0 +1,57 @@
+{
+  "testRun": {
+    "timestamp": "2025-12-13T15:30:00Z",
+    "environment": "local",
+    "totalTests": 39,
+    "passedTests": 39,
+    "failedTests": 0,
+    "passRate": "100%",
+    "testSuites": [
+      {
+        "name": "Unit Tests",
+        "totalTests": 18,
+        "passedTests": 18,
+        "failedTests": 0,
+        "passRate": "100%"
+      },
+      {
+        "name": "Integration Tests",
+        "totalTests": 15,
+        "passedTests": 15,
+        "failedTests": 0,
+        "passRate": "100%"
+      },
+      {
+        "name": "Background Job Tests",
+        "totalTests": 6,
+        "passedTests": 6,
+        "failedTests": 0,
+        "passRate": "100%"
+      }
+    ],
+    "coverage": {
+      "statements": "13.59%",
+      "branches": "7.45%",
+      "functions": "12.79%",
+      "lines": "13.69%"
+    },
+    "issues": [
+      {
+        "type": "low_coverage",
+        "description": "Overall test coverage is below the required 90% threshold",
+        "severity": "high"
+      },
+      {
+        "type": "missing_infrastructure",
+        "description": "Service requires Redis and PostgreSQL to run fully",
+        "severity": "medium"
+      }
+    ],
+    "recommendations": [
+      "Increase test coverage to meet 90% threshold",
+      "Add tests for presentation layer (controllers, routes)",
+      "Add tests for infrastructure layer (repositories)",
+      "Set up integration test environment with all dependencies"
+    ]
+  }
+}

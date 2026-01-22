@@ -1,0 +1,70 @@
+{
+  "rules": [
+    {
+      "id": "1001",
+      "name": "Block SQL Injection",
+      "description": "Block common SQL injection patterns",
+      "priority": 1,
+      "action": "block",
+      "conditions": [
+        {
+          "field": "request.body",
+          "operator": "regex",
+          "value": "(?i)(union|select|insert|update|delete|drop|create|alter|exec|execute)"
+        },
+        {
+          "field": "request.querystring",
+          "operator": "regex",
+          "value": "(?i)(union|select|insert|update|delete|drop|create|alter|exec|execute)"
+        }
+      ]
+    },
+    {
+      "id": "1002",
+      "name": "Block XSS Attempts",
+      "description": "Block common XSS patterns",
+      "priority": 2,
+      "action": "block",
+      "conditions": [
+        {
+          "field": "request.body",
+          "operator": "regex",
+          "value": "(?i)(<script|javascript:|onload=|onerror=)"
+        },
+        {
+          "field": "request.querystring",
+          "operator": "regex",
+          "value": "(?i)(<script|javascript:|onload=|onerror=)"
+        }
+      ]
+    },
+    {
+      "id": "1003",
+      "name": "Rate Limit API Requests",
+      "description": "Limit API requests to prevent abuse",
+      "priority": 3,
+      "action": "rate_limit",
+      "conditions": [
+        {
+          "field": "request.ip",
+          "operator": "rate_limit",
+          "value": "100 requests per minute"
+        }
+      ]
+    },
+    {
+      "id": "1004",
+      "name": "Block Malicious User Agents",
+      "description": "Block known malicious user agents",
+      "priority": 4,
+      "action": "block",
+      "conditions": [
+        {
+          "field": "request.headers.user-agent",
+          "operator": "regex",
+          "value": "(?i)(sqlmap|nikto|nessus|burp)"
+        }
+      ]
+    }
+  ]
+}

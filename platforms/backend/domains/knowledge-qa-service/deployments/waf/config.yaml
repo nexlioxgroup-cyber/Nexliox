@@ -1,0 +1,49 @@
+# WAF Configuration for Knowledge & Q/A Service
+
+name: knowledge-qa-service-waf
+namespace: knowledge-qa-service
+
+# WAF engine configuration
+engine:
+  type: modsecurity
+  version: "3.0"
+  rulesFile: rules.json
+
+# Logging configuration
+logging:
+  enabled: true
+  level: info
+  format: json
+  destination: stdout
+
+# Metrics configuration
+metrics:
+  enabled: true
+  endpoint: /metrics
+  port: 8080
+
+# Security policies
+policies:
+  - name: default-policy
+    enabled: true
+    mode: detection
+    rules:
+      - WAF-001
+      - WAF-002
+      - WAF-003
+      - WAF-004
+      - WAF-005
+
+# Rate limiting configuration
+rateLimiting:
+  enabled: true
+  defaultLimit: 1000
+  defaultWindow: 60
+  burstMultiplier: 2
+
+# Anomaly scoring
+anomalyScoring:
+  enabled: true
+  threshold: 5
+  blockScore: 10
+  samplingPercentage: 100

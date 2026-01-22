@@ -1,0 +1,1306 @@
+openapi: 3.1.0
+info:
+  title: AI Gateway API
+  description: Centralized orchestration layer for all AI-powered services in Nexliox
+  version: 1.0.0
+  contact:
+    name: Nexliox Engineering
+    email: engineering@nexliox.com
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: https://ai-gateway.nexliox.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the AI Gateway service
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: ai-gateway
+
+  /metrics:
+    get:
+      summary: Metrics endpoint
+      description: Returns Prometheus-formatted metrics for monitoring and observability
+      responses:
+        '200':
+          description: Prometheus metrics
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: |
+                  # HELP ai_request_latency_seconds Latency of AI service requests
+                  # TYPE ai_request_latency_seconds histogram
+                  ai_request_latency_seconds_bucket{le="0.01",service="moderation",model="openai-moderation",status="success"} 0
+                  # ...
+
+  /:
+    get:
+      summary: Root endpoint
+      description: Welcome message for the AI Gateway service
+      responses:
+        '200':
+          description: Welcome message
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: AI Gateway Service - Nexliox Platform
+
+  /ai/moderate:
+    post:
+      summary: Moderate content
+      description: Analyze content for policy violations and inappropriate material
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  description: Content to moderate
+              required:
+                - content
+      responses:
+        '200':
+          description: Moderation results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  score:
+                    type: number
+                    format: float
+                    description: Overall moderation score
+                  labels:
+                    type: array
+                    items:
+                      type: string
+                    description: Labels for detected categories
+                  confidence:
+                    type: number
+                    format: float
+                    description: Confidence level of the moderation
+        '500':
+          description: Internal server error
+
+  /ai/embeddings:
+    post:
+      summary: Generate embeddings
+      description: Generate vector embeddings for text content
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  description: Text to generate embeddings for
+              required:
+                - text
+      responses:
+        '200':
+          description: Embedding results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  vectorRef:
+                    type: string
+                    description: Reference to the stored vector
+                  vectorMeta:
+                    type: object
+                    description: Metadata about the vector
+        '500':
+          description: Internal server error
+
+  /ai/rank:
+    post:
+      summary: Rank candidates
+      description: Rank a list of candidates based on context
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                candidates:
+                  type: array
+                  items:
+                    type: object
+                  description: List of candidates to rank
+                context:
+                  type: object
+                  description: Context for ranking
+              required:
+                - candidates
+                - context
+      responses:
+        '200':
+          description: Ranked list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rankedList:
+                    type: array
+                    items:
+                      type: object
+                    description: Ranked list of candidates
+        '500':
+          description: Internal server error
+
+  /ai/caption:
+    post:
+      summary: Generate captions
+      description: Generate captions and transcripts for media
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mediaRef:
+                  type: string
+                  description: Reference to the media file
+              required:
+                - mediaRef
+      responses:
+        '200':
+          description: Caption results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  captions:
+                    type: array
+                    items:
+                      type: string
+                    description: Generated captions
+                  transcripts:
+                    type: array
+                    items:
+                      type: string
+                    description: Generated transcripts
+        '500':
+          description: Internal server error
+
+  /ai/summarize:
+    post:
+      summary: Summarize text
+      description: Generate a summary of provided text
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  description: Text to summarize
+              required:
+                - text
+      responses:
+        '200':
+          description: Summary result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  summary:
+                    type: string
+                    description: Generated summary
+        '500':
+          description: Internal server error
+
+  /ai/chatbot/query:
+    post:
+      summary: Chatbot query
+      description: Send a query to the AI chatbot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+                  description: User query
+                context:
+                  type: object
+                  description: Context for the query
+              required:
+                - query
+      responses:
+        '200':
+          description: Chatbot response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  response:
+                    type: string
+                    description: Chatbot response
+        '500':
+          description: Internal server error
+
+  /ai/models:
+    get:
+      summary: Get available models
+      description: Retrieve a list of available AI models
+      responses:
+        '200':
+          description: List of available models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                    version:
+                      type: string
+                    latencyClass:
+                      type: string
+                      enum: [real-time, offline]
+        '500':
+          description: Internal server error
+
+  /models:
+    post:
+      summary: Register a new model
+      description: Register a new AI model version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  description: AI provider (e.g., openai, anthropic)
+                modelName:
+                  type: string
+                  description: Name of the model
+                version:
+                  type: string
+                  description: Version of the model
+              required:
+                - provider
+                - modelName
+                - version
+      responses:
+        '201':
+          description: Model registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelVersion'
+        '500':
+          description: Internal server error
+    get:
+      summary: Get all models
+      description: Retrieve all registered model versions
+      responses:
+        '200':
+          description: List of all models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ModelVersion'
+        '500':
+          description: Internal server error
+
+  /models/{id}:
+    get:
+      summary: Get model by ID
+      description: Retrieve a specific model version by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Model information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelVersion'
+        '404':
+          description: Model not found
+        '500':
+          description: Internal server error
+
+  /models/{id}/drift:
+    put:
+      summary: Update model drift score
+      description: Update the drift score for a specific model
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                driftScore:
+                  type: number
+                  format: float
+                  description: New drift score
+              required:
+                - driftScore
+      responses:
+        '200':
+          description: Drift score updated successfully
+        '500':
+          description: Internal server error
+
+    get:
+      summary: Detect model drift
+      description: Check if a model has drifted beyond a threshold
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: threshold
+          in: query
+          required: false
+          schema:
+            type: number
+            format: float
+            default: 0.2
+      responses:
+        '200':
+          description: Drift detection result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isDrifted:
+                    type: boolean
+                  threshold:
+                    type: number
+                    format: float
+        '500':
+          description: Internal server error
+
+  /ai/fraud/score:
+    post:
+      summary: Score fraud risk
+      description: Analyze user behavior data to determine fraud risk score
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userData:
+                  type: object
+                  description: User behavior data to analyze
+              required:
+                - userData
+      responses:
+        '200':
+          description: Fraud risk score
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  score:
+                    type: number
+                    format: float
+                    description: Fraud risk score between 0 and 1
+        '500':
+          description: Internal server error
+
+  /ai/fraud/traffic:
+    post:
+      summary: Detect invalid traffic
+      description: Analyze traffic data to detect invalid traffic patterns
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                trafficData:
+                  type: object
+                  description: Traffic data to analyze
+              required:
+                - trafficData
+      responses:
+        '200':
+          description: Invalid traffic detection result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isInvalid:
+                    type: boolean
+                    description: Whether the traffic is invalid
+                  confidence:
+                    type: number
+                    format: float
+                    description: Confidence level of the detection
+                  patterns:
+                    type: array
+                    items:
+                      type: string
+                    description: Detected invalid traffic patterns
+        '500':
+          description: Internal server error
+
+  /ai/toxicity:
+    post:
+      summary: Measure toxicity
+      description: Classify comment toxicity with a score from 0-100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  description: Text to analyze for toxicity
+                maxToxicityScore:
+                  type: number
+                  format: float
+                  description: Threshold for rewrite suggestions
+              required:
+                - text
+      responses:
+        '200':
+          description: Toxicity measurement results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  toxicityScore:
+                    type: number
+                    format: float
+                    description: Toxicity score from 0-100
+                  toxicityLabels:
+                    type: array
+                    items:
+                      type: string
+                    description: Labels for detected toxicity types
+                  isToxic:
+                    type: boolean
+                    description: Whether the content is considered toxic
+                  rewriteSuggestions:
+                    type: array
+                    items:
+                      type: string
+                    description: Suggested rewrites if toxicity exceeds threshold
+        '500':
+          description: Internal server error
+
+  /ai/rewrite-suggestions:
+    post:
+      summary: Suggest rewrites
+      description: Offer rewrite suggestions when toxicity exceeds threshold
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  description: Text to suggest rewrites for
+                maxToxicityScore:
+                  type: number
+                  format: float
+                  description: Threshold for rewrite suggestions
+              required:
+                - text
+      responses:
+        '200':
+          description: Rewrite suggestions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  toxicityScore:
+                    type: number
+                    format: float
+                    description: Toxicity score from 0-100
+                  toxicityLabels:
+                    type: array
+                    items:
+                      type: string
+                    description: Labels for detected toxicity types
+                  isToxic:
+                    type: boolean
+                    description: Whether the content is considered toxic
+                  rewriteSuggestions:
+                    type: array
+                    items:
+                      type: string
+                    description: Suggested rewrites
+        '500':
+          description: Internal server error
+
+  /ai/cinematic-animation:
+    post:
+      summary: Create cinematic animation
+      description: Convert still images into <15-second cinematic animations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                imageRef:
+                  type: string
+                  description: Reference to the source image
+                stylePreferences:
+                  type: object
+                  properties:
+                    duration:
+                      type: number
+                      format: float
+                      description: Duration in seconds (max 15)
+                    cinematicStyle:
+                      type: string
+                      enum: [dramatic, romantic, action, documentary, artistic]
+                      description: Cinematic style
+                    motionType:
+                      type: string
+                      enum: [pan, zoom, tilt, ken-burns]
+                      description: Type of motion
+                    colorGrade:
+                      type: string
+                      enum: [warm, cool, vintage, high-contrast]
+                      description: Color grading style
+              required:
+                - imageRef
+      responses:
+        '200':
+          description: Cinematic animation created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  animationRef:
+                    type: string
+                    description: Reference to the generated animation
+                  animationUrl:
+                    type: string
+                    description: URL to access the animation
+                  duration:
+                    type: number
+                    format: float
+                    description: Duration in seconds
+                  styleApplied:
+                    type: string
+                    description: Description of styles applied
+                  confidence:
+                    type: number
+                    format: float
+                    description: Confidence in the generation
+        '500':
+          description: Internal server error
+
+  /ai/one-click-enhancement:
+    post:
+      summary: Apply one-click enhancement
+      description: One-click enhancement for uploaded media
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mediaRef:
+                  type: string
+                  description: Reference to the media file
+                enhancementType:
+                  type: string
+                  enum: [photo, video, audio]
+                  description: Type of media to enhance
+                enhancementPreferences:
+                  type: object
+                  properties:
+                    brightness:
+                      type: number
+                      format: float
+                      description: Brightness adjustment (-1 to 1)
+                    contrast:
+                      type: number
+                      format: float
+                      description: Contrast adjustment (-1 to 1)
+                    saturation:
+                      type: number
+                      format: float
+                      description: Saturation adjustment (-1 to 1)
+                    sharpness:
+                      type: number
+                      format: float
+                      description: Sharpness adjustment (0 to 1)
+                    style:
+                      type: string
+                      enum: [natural, vibrant, dramatic, soft, monochrome]
+                      description: Enhancement style
+              required:
+                - mediaRef
+      responses:
+        '200':
+          description: One-click enhancement applied
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enhancedMediaRef:
+                    type: string
+                    description: Reference to the enhanced media
+                  enhancementApplied:
+                    type: string
+                    description: Description of enhancement applied
+                  confidence:
+                    type: number
+                    format: float
+                    description: Confidence in the enhancement
+                  processingTimeMs:
+                    type: number
+                    format: int64
+                    description: Processing time in milliseconds
+        '500':
+          description: Internal server error
+
+  /ai/shared-activity-prompts:
+    post:
+      summary: Generate shared activity prompts
+      description: AI proposes shared activities like Daily Duo prompts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  type: object
+                  properties:
+                    userId:
+                      type: string
+                      description: User ID initiating the activity
+                    targetUserId:
+                      type: string
+                      description: Target user ID for the activity
+                    relationshipType:
+                      type: string
+                      enum: [friends, family, colleagues, acquaintances, strangers]
+                      description: Type of relationship
+                    sharedInterests:
+                      type: array
+                      items:
+                        type: string
+                      description: Shared interests
+                    activityHistory:
+                      type: array
+                      items:
+                        type: string
+                      description: Past activity history
+                    timeOfDay:
+                      type: string
+                      enum: [morning, afternoon, evening, night]
+                      description: Time of day
+                    dayType:
+                      type: string
+                      enum: [weekday, weekend, holiday]
+                      description: Type of day
+                    location:
+                      type: string
+                      description: Location for the activity
+                    activityType:
+                      type: string
+                      enum: [physical, digital, creative, learning, social]
+                      description: Type of activity
+                  required:
+                    - userId
+                    - relationshipType
+      responses:
+        '200':
+          description: Shared activity prompts generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  prompts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        description:
+                          type: string
+                        type:
+                          type: string
+                          enum: [physical, digital, creative, learning, social]
+                        duration:
+                          type: string
+                        difficulty:
+                          type: string
+                          enum: [easy, moderate, challenging]
+                        confidence:
+                          type: number
+                          format: float
+                    description: List of activity prompts
+                  recommendedPromptId:
+                    type: string
+                    description: ID of the recommended prompt
+        '500':
+          description: Internal server error
+
+  /ai/ai-generated-worlds:
+    post:
+      summary: Generate AI-generated worlds
+      description: Support AI-generated virtual worlds that users can explore individually or together
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  type: object
+                  properties:
+                    worldType:
+                      type: string
+                      enum: [fantasy, sci-fi, historical, contemporary, abstract]
+                      description: Type of virtual world
+                    theme:
+                      type: string
+                      description: Theme of the world
+                    userPreferences:
+                      type: object
+                      properties:
+                        adventureLevel:
+                          type: string
+                          enum: [low, medium, high]
+                        complexity:
+                          type: string
+                          enum: [simple, moderate, complex]
+                        interactionType:
+                          type: string
+                          enum: [exploration, puzzle, social, combat]
+                        ageAppropriate:
+                          type: string
+                          enum: [all, teen, adult]
+                    userCount:
+                      type: number
+                      format: int32
+                      description: Number of users for multi-user worlds
+                    explorationMode:
+                      type: string
+                      enum: [individual, together, parallel]
+                      description: How users explore the world
+                  required:
+                    - worldType
+      responses:
+        '200':
+          description: AI-generated world created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  worldId:
+                    type: string
+                    description: Unique ID of the generated world
+                  worldName:
+                    type: string
+                    description: Name of the generated world
+                  worldUrl:
+                    type: string
+                    description: URL to access the world
+                  worldDescription:
+                    type: string
+                    description: Description of the world
+                  worldType:
+                    type: string
+                    description: Type of the world
+                  accessibility:
+                    type: string
+                    enum: [individual, multi-user]
+                    description: How the world can be accessed
+                  confidence:
+                    type: number
+                    format: float
+                    description: Confidence in the generation
+        '500':
+          description: Internal server error
+
+  /ai/camera-enhancement:
+    post:
+      summary: Enhance camera with AI
+      description: Real-time noise removal, color grading, and stabilization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  type: object
+                  properties:
+                    imageRef:
+                      type: string
+                      description: Reference to the image
+                    enhancementType:
+                      type: string
+                      enum: [cinematic, filter, composition, lighting]
+                      description: Type of enhancement
+                    stylePreferences:
+                      type: object
+                      properties:
+                        colorTone:
+                          type: string
+                          description: Color tone preference
+                        mood:
+                          type: string
+                          description: Mood preference
+                        subjectFocus:
+                          type: string
+                          description: Subject focus preference
+                  required:
+                    - imageRef
+      responses:
+        '200':
+          description: Camera enhancement applied
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enhancedImageRef:
+                    type: string
+                    description: Reference to the enhanced image
+                  suggestions:
+                    type: array
+                    items:
+                      type: string
+                    description: Enhancement suggestions
+                  confidence:
+                    type: number
+                    format: float
+                    description: Confidence in the enhancement
+        '500':
+          description: Internal server error
+
+  /ai/caption-suggestions:
+    post:
+      summary: Generate caption suggestions
+      description: Generate captions, hashtags, and music suggestions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  type: object
+                  properties:
+                    mediaRef:
+                      type: string
+                      description: Reference to the media file
+                    mediaType:
+                      type: string
+                      enum: [image, video, audio]
+                      description: Type of media
+                    targetLanguage:
+                      type: string
+                      description: Target language for captions
+                    personaType:
+                      type: string
+                      enum: [public, close-circle, anonymous]
+                      description: User persona type
+                  required:
+                    - mediaRef
+      responses:
+        '200':
+          description: Caption suggestions generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  captions:
+                    type: array
+                    items:
+                      type: string
+                    description: Generated captions
+                  hashtags:
+                    type: array
+                    items:
+                      type: string
+                    description: Suggested hashtags
+                  suggestedMood:
+                    type: string
+                    description: Suggested mood for the content
+        '500':
+          description: Internal server error
+
+  /ai/conversation-starters:
+    post:
+      summary: Suggest conversation starters
+      description: AI suggests conversation starters for low-interaction friends
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  type: object
+                  properties:
+                    userId:
+                      type: string
+                      description: User ID initiating conversation
+                    targetUserId:
+                      type: string
+                      description: Target user ID
+                    conversationHistory:
+                      type: array
+                      items:
+                        type: string
+                      description: Recent conversation history
+                    mood:
+                      type: string
+                      description: Current mood
+                    interests:
+                      type: array
+                      items:
+                        type: string
+                      description: User interests
+                  required:
+                    - userId
+      responses:
+        '200':
+          description: Conversation starters suggested
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  suggestions:
+                    type: array
+                    items:
+                      type: string
+                    description: Suggested conversation starters
+                  confidence:
+                    type: number
+                    format: float
+                    description: Confidence in the suggestions
+        '500':
+          description: Internal server error
+
+  /ai/meetup-suggestions:
+    post:
+      summary: Suggest meetups
+      description: AI suggests meetup ideas based on shared interests and location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  type: object
+                  properties:
+                    userId:
+                      type: string
+                      description: User ID requesting meetup
+                    location:
+                      type: string
+                      description: User location
+                    interests:
+                      type: array
+                      items:
+                        type: string
+                      description: User interests
+                    timePreferences:
+                      type: object
+                      properties:
+                        day:
+                          type: string
+                          description: Day for meetup
+                        startTime:
+                          type: string
+                          description: Start time
+                        endTime:
+                          type: string
+                          description: End time
+                    personaType:
+                      type: string
+                      enum: [public, close-circle, anonymous]
+                      description: User persona type
+                  required:
+                    - userId
+                    - location
+                    - interests
+      responses:
+        '200':
+          description: Meetup suggestions generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  suggestions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        description:
+                          type: string
+                        location:
+                          type: string
+                        time:
+                          type: string
+                        participants:
+                          type: array
+                          items:
+                            type: string
+                        type:
+                          type: string
+                          enum: [local, virtual, hybrid]
+                        confidence:
+                          type: number
+                          format: float
+                    description: List of suggested meetups
+        '500':
+          description: Internal server error
+
+  /ai/memory-artifacts:
+    post:
+      summary: Generate memory artifacts
+      description: AI generates collages, timelines, or inside-joke summaries from shared interactions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  type: object
+                  properties:
+                    userId:
+                      type: string
+                      description: User ID
+                    targetUserId:
+                      type: string
+                      description: Target user ID
+                    interactionType:
+                      type: string
+                      enum: [chat, ritual, shared-content]
+                      description: Type of interaction
+                    timeRange:
+                      type: object
+                      properties:
+                        start:
+                          type: string
+                          format: date-time
+                        end:
+                          type: string
+                          format: date-time
+                    personaType:
+                      type: string
+                      enum: [public, close-circle, anonymous]
+                      description: User persona type
+                  required:
+                    - userId
+                    - targetUserId
+      responses:
+        '200':
+          description: Memory artifact generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  artifactType:
+                    type: string
+                    enum: [collage, timeline, summary]
+                    description: Type of memory artifact
+                  content:
+                    type: string
+                    description: Content of the artifact
+                  suggestions:
+                    type: array
+                    items:
+                      type: string
+                    description: Suggestions for preserving the memory
+        '500':
+          description: Internal server error
+
+  /ai/conflict-mediation:
+    post:
+      summary: Mediate conflicts
+      description: AI provides neutral, non-judgmental phrasing suggestions to help de-escalate conflicts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                context:
+                  type: object
+                  properties:
+                    conversationId:
+                      type: string
+                      description: ID of the conversation
+                    participants:
+                      type: array
+                      items:
+                        type: string
+                      description: Conversation participants
+                    recentMessages:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          userId:
+                            type: string
+                          message:
+                            type: string
+                          timestamp:
+                            type: string
+                            format: date-time
+                    detectedTension:
+                      type: boolean
+                      description: Whether tension was detected
+                  required:
+                    - conversationId
+                    - participants
+                    - recentMessages
+      responses:
+        '200':
+          description: Conflict mediation suggestions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mediationSuggestions:
+                    type: array
+                    items:
+                      type: string
+                    description: Mediation suggestions
+                  suggestedPhrasings:
+                    type: array
+                    items:
+                      type: string
+                    description: Suggested phrasings to de-escalate
+                  deescalationTips:
+                    type: array
+                    items:
+                      type: string
+                    description: General de-escalation tips
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+    ModelVersion:
+      type: object
+      properties:
+        id:
+          type: string
+        provider:
+          type: string
+        modelName:
+          type: string
+        version:
+          type: string
+        driftScore:
+          type: number
+          format: float
+        lastChecked:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time

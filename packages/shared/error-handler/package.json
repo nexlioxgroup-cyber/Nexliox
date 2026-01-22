@@ -1,0 +1,28 @@
+{
+  "name": "@nexliox/error-handler",
+  "version": "1.0.0",
+  "description": "Error handling utilities for Nexliox platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "jest"
+  },
+  "keywords": [
+    "error-handling",
+    "nexliox"
+  ],
+  "author": "Nexliox Engineering Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "typescript": "^5.2.2"
+  },
+  "dependencies": {
+    "@nexliox/types": "file:../types",
+    "fastify": "^4.24.2"
+  }
+}

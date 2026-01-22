@@ -1,0 +1,86 @@
+# Default values for monetization-ads-service
+
+# Application configuration
+app:
+  name: monetization-ads-service
+  replicaCount: 1
+  image:
+    repository: nexliox/monetization-ads-service
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 3000
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+# Environment variables
+env:
+  NEXLIOX_ENV: production
+  NEXLIOX_MONETIZATION_ADS_PORT: 3000
+  NEXLIOX_MONETIZATION_ADS_HOST: "0.0.0.0"
+
+# Database configuration
+database:
+  host: postgresql
+  port: 5432
+  name: monetization_ads
+  user: monetization_ads_user
+
+# Redis configuration
+redis:
+  url: redis://redis:6379
+
+# JWT configuration
+jwt:
+  expiration: 1h
+
+# Rate limiting configuration
+rateLimit:
+  maxRequests: 100
+  timeWindow: 60000
+
+# CORS configuration
+cors:
+  origin: "https://app.nexliox.com,https://studio.nexliox.com"
+
+# Ingress configuration
+ingress:
+  enabled: true
+  className: ""
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    kubernetes.io/tls-acme: "true"
+  hosts:
+    - host: ads.nexliox.com
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls: []
+  #  - secretName: chart-example-tls
+  #    hosts:
+  #      - chart-example.local
+
+# Service account
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# Pod security context
+podSecurityContext:
+  fsGroup: 1001
+
+# Container security context
+securityContext:
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: false
+  runAsNonRoot: true
+  runAsUser: 1001

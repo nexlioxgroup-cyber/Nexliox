@@ -1,0 +1,56 @@
+groups:
+  - name: payments-orchestration-alerts
+    rules:
+      - alert: HighPaymentErrorRate
+        expr: rate(payment_error_total[5m]) / rate(payment_intent_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High payment error rate"
+          description: "The payment error rate is {{ $value }}%"
+
+      - alert: HighPayoutFailureRate
+        expr: rate(payout_total{status="failed"}[5m]) / rate(payout_total[5m]) > 0.02
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High payout failure rate"
+          description: "The payout failure rate is {{ $value }}%"
+
+      - alert: LedgerReconciliationLag
+        expr: ledger_reconciliation_lag_seconds > 7200
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Ledger reconciliation lag"
+          description: "Ledger reconciliation is lagging by {{ $value }} seconds"
+
+      - alert: ServiceDown
+        expr: up{job="payments-orchestration"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Payments Orchestration service is down"
+          description: "The Payments Orchestration service is not responding"
+
+      - alert: HighMemoryUsage
+        expr: process_resident_memory_bytes{job="payments-orchestration"} / 1024 / 1024 > 500
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Payments Orchestration memory usage is {{ $value }} MB"
+
+      - alert: HighCPUUsage
+        expr: rate(process_cpu_seconds_total{job="payments-orchestration"}[5m]) > 0.8
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage"
+          description: "Payments Orchestration CPU usage is {{ $value }}%"

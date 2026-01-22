@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "creator-studio-analytics-service.fullname" . }}
+  labels:
+    {{- include "creator-studio-analytics-service.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "creator-studio-analytics-service.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "creator-studio-analytics-service.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "creator-studio-analytics-service.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          env:
+            - name: NEXLIOX_ENV
+              value: {{ .Values.env.NEXLIOX_ENV | quote }}
+            - name: NEXLIOX_CREATOR_STUDIO_PORT
+              value: {{ .Values.env.NEXLIOX_CREATOR_STUDIO_PORT | quote }}
+            - name: NEXLIOX_DB_HOST
+              value: {{ .Values.env.NEXLIOX_DB_HOST | quote }}
+            - name: NEXLIOX_DB_PORT
+              value: {{ .Values.env.NEXLIOX_DB_PORT | quote }}
+            - name: NEXLIOX_DB_NAME
+              value: {{ .Values.env.NEXLIOX_DB_NAME | quote }}
+            - name: NEXLIOX_DB_USER
+              value: {{ .Values.env.NEXLIOX_DB_USER | quote }}
+            - name: NEXLIOX_DB_PASSWORD_REF
+              value: {{ .Values.secrets.NEXLIOX_DB_PASSWORD_REF | quote }}
+            - name: NEXLIOX_REDIS_URL
+              value: {{ .Values.env.NEXLIOX_REDIS_URL | quote }}
+            - name: NEXLIOX_KAFKA_BROKERS
+              value: {{ .Values.env.NEXLIOX_KAFKA_BROKERS | quote }}
+            - name: NEXLIOX_JWT_SECRET_REF
+              value: {{ .Values.secrets.NEXLIOX_JWT_SECRET_REF | quote }}
+            - name: NEXLIOX_CLICKHOUSE_HOST
+              value: {{ .Values.env.NEXLIOX_CLICKHOUSE_HOST | quote }}
+            - name: NEXLIOX_CLICKHOUSE_PORT
+              value: {{ .Values.env.NEXLIOX_CLICKHOUSE_PORT | quote }}
+            - name: NEXLIOX_LOG_LEVEL
+              value: {{ .Values.env.NEXLIOX_LOG_LEVEL | quote }}
+            - name: NEXLIOX_CORS_ORIGIN
+              value: {{ .Values.env.NEXLIOX_CORS_ORIGIN | quote }}
+          {{- if .Values.livenessProbe.enabled }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.livenessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
+          {{- end }}
+          {{- if .Values.readinessProbe.enabled }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

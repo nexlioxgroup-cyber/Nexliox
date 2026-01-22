@@ -1,0 +1,57 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Content Creation Service",
+    "tags": ["content-creation", "nexliox"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "panels": [
+      {
+        "id": 1,
+        "title": "API Requests",
+        "type": "graph",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "http_requests_total{job=\"content-creation-service\"}",
+            "format": "time_series",
+            "intervalFactor": 2,
+            "legendFormat": "{{method}} {{path}}",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Request Duration",
+        "type": "graph",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job=\"content-creation-service\"}[5m])) by (le))",
+            "format": "time_series",
+            "intervalFactor": 2,
+            "legendFormat": "95th percentile",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Error Rate",
+        "type": "graph",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "rate(http_requests_total{job=\"content-creation-service\", status=~\"5..\"}[5m])",
+            "format": "time_series",
+            "intervalFactor": 2,
+            "legendFormat": "Error rate",
+            "refId": "A"
+          }
+        ]
+      }
+    ]
+  }
+}

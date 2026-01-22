@@ -1,0 +1,18 @@
+apiVersion: v2
+name: ai-gateway
+description: AI Gateway for Nexliox - Centralized orchestration layer for all AI-powered services
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - ai
+  - gateway
+  - nexliox
+  - machine-learning
+  - orchestration
+home: https://nexliox.com
+sources:
+  - https://github.com/nexliox/ai-gateway
+maintainers:
+  - name: Nexliox Engineering
+    email: engineering@nexliox.com

@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: community-live-service
+  labels:
+    app: community-live-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: community-live-service
+  template:
+    metadata:
+      labels:
+        app: community-live-service
+    spec:
+      containers:
+      - name: community-live-service
+        image: community-live-service:latest
+        ports:
+        - containerPort: 8080
+        envFrom:
+        - configMapRef:
+            name: community-live-service-config
+        - secretRef:
+            name: community-live-service-secrets
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"

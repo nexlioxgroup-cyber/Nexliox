@@ -1,0 +1,341 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Events & Scheduling Service",
+    "tags": ["events-scheduling", "microservice"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "30s",
+    "rows": [
+      {
+        "title": "Service Health",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 1,
+            "title": "Service Uptime",
+            "type": "singlestat",
+            "span": 4,
+            "targets": [
+              {
+                "expr": "up{job=\"events-scheduling-service\"}",
+                "format": "time_series",
+                "intervalFactor": 2,
+                "refId": "A"
+              }
+            ],
+            "valueName": "current",
+            "prefix": "Status: ",
+            "postfix": "",
+            "thresholds": "0,1",
+            "colorBackground": true,
+            "colors": ["#d44a3a", "rgba(237, 129, 40, 0.89)", "#299c46"]
+          },
+          {
+            "id": 2,
+            "title": "Error Rate (5m)",
+            "type": "graph",
+            "span": 4,
+            "targets": [
+              {
+                "expr": "rate(http_requests_total{job=\"events-scheduling-service\", status=~\"5..\"}[5m])",
+                "format": "time_series",
+                "intervalFactor": 2,
+                "refId": "A"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "percentunit",
+                "label": "Error Rate",
+                "min": 0
+              },
+              {
+                "format": "short",
+                "show": false
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "title": "Latency (95th Percentile)",
+            "type": "graph",
+            "span": 4,
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=\"events-scheduling-service\"}[5m]))",
+                "format": "time_series",
+                "intervalFactor": 2,
+                "refId": "A"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Latency",
+                "min": 0
+              },
+              {
+                "format": "short",
+                "show": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "HTTP Metrics",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 4,
+            "title": "Requests per Second",
+            "type": "graph",
+            "span": 6,
+            "targets": [
+              {
+                "expr": "rate(http_requests_total{job=\"events-scheduling-service\"}[5m])",
+                "format": "time_series",
+                "intervalFactor": 2,
+                "legendFormat": "{{method}} {{path}}",
+                "refId": "A"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Requests/sec",
+                "min": 0
+              },
+              {
+                "format": "short",
+                "show": false
+              }
+            ]
+          },
+          {
+            "id": 5,
+            "title": "Response Status Codes",
+            "type": "graph",
+            "span": 6,
+            "targets": [
+              {
+                "expr": "rate(http_requests_total{job=\"events-scheduling-service\"}[5m])",
+                "format": "time_series",
+                "intervalFactor": 2,
+                "legendFormat": "{{status}}",
+                "refId": "A"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "reqps",
+                "label": "Requests/sec",
+                "min": 0
+              },
+              {
+                "format": "short",
+                "show": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Resource Usage",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 6,
+            "title": "CPU Usage",
+            "type": "graph",
+            "span": 6,
+            "targets": [
+              {
+                "expr": "rate(process_cpu_seconds_total{job=\"events-scheduling-service\"}[5m])",
+                "format": "time_series",
+                "intervalFactor": 2,
+                "refId": "A"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "percentunit",
+                "label": "CPU Usage",
+                "min": 0
+              },
+              {
+                "format": "short",
+                "show": false
+              }
+            ]
+          },
+          {
+            "id": 7,
+            "title": "Memory Usage",
+            "type": "graph",
+            "span": 6,
+            "targets": [
+              {
+                "expr": "process_resident_memory_bytes{job=\"events-scheduling-service\"}",
+                "format": "time_series",
+                "intervalFactor": 2,
+                "refId": "A"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "bytes",
+                "label": "Memory",
+                "min": 0
+              },
+              {
+                "format": "short",
+                "show": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Domain Metrics",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 8,
+            "title": "Events Created",
+            "type": "graph",
+            "span": 4,
+            "targets": [
+              {
+                "expr": "rate(events_scheduling_events_created_total[5m])",
+                "format": "time_series",
+                "intervalFactor": 2,
+                "refId": "A"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "short",
+                "label": "Events/sec",
+                "min": 0
+              },
+              {
+                "format": "short",
+                "show": false
+              }
+            ]
+          },
+          {
+            "id": 9,
+            "title": "RSVPs Created",
+            "type": "graph",
+            "span": 4,
+            "targets": [
+              {
+                "expr": "rate(events_scheduling_rsvps_created_total[5m])",
+                "format": "time_series",
+                "intervalFactor": 2,
+                "refId": "A"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "short",
+                "label": "RSVPs/sec",
+                "min": 0
+              },
+              {
+                "format": "short",
+                "show": false
+              }
+            ]
+          },
+          {
+            "id": 10,
+            "title": "Tickets Issued",
+            "type": "graph",
+            "span": 4,
+            "targets": [
+              {
+                "expr": "rate(events_scheduling_tickets_issued_total[5m])",
+                "format": "time_series",
+                "intervalFactor": 2,
+                "refId": "A"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "short",
+                "label": "Tickets/sec",
+                "min": 0
+              },
+              {
+                "format": "short",
+                "show": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Background Jobs",
+        "height": "250px",
+        "panels": [
+          {
+            "id": 11,
+            "title": "Job Execution Success Rate",
+            "type": "graph",
+            "span": 6,
+            "targets": [
+              {
+                "expr": "rate(events_scheduling_job_execution_success_total[5m]) / (rate(events_scheduling_job_execution_success_total[5m]) + rate(events_scheduling_job_execution_failures_total[5m]))",
+                "format": "time_series",
+                "intervalFactor": 2,
+                "refId": "A"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "percentunit",
+                "label": "Success Rate",
+                "min": 0,
+                "max": 1
+              },
+              {
+                "format": "short",
+                "show": false
+              }
+            ]
+          },
+          {
+            "id": 12,
+            "title": "Job Execution Latency",
+            "type": "graph",
+            "span": 6,
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(events_scheduling_job_execution_duration_seconds_bucket[5m]))",
+                "format": "time_series",
+                "intervalFactor": 2,
+                "refId": "A"
+              }
+            ],
+            "yaxes": [
+              {
+                "format": "s",
+                "label": "Latency",
+                "min": 0
+              },
+              {
+                "format": "short",
+                "show": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

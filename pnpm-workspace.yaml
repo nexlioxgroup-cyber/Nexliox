@@ -1,0 +1,11 @@
+packages:
+  - packages/*
+  - platforms/*
+  - platforms/backend/packages/*
+  - platforms/backend/domains/*
+  - platforms/frontend/packages/*
+  - platforms/frontend/apps/*
+
+overrides:
+  '@nexliox/eventbus': link:platforms/backend/packages/eventbus
+  '@nexliox/logger': link:platforms/backend/packages/logger

@@ -1,0 +1,82 @@
+groups:
+- name: events-scheduling-service-alerts
+  rules:
+  # High Error Rate
+  - alert: HighErrorRate
+    expr: rate(http_requests_total{status_code=~"5..", job="events-scheduling-service"}[5m]) > 0.05
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "High error rate for events-scheduling-service"
+      description: "The events-scheduling-service is experiencing a high error rate (more than 5% of requests are failing) for more than 5 minutes."
+
+  # High Latency
+  - alert: HighLatency
+    expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="events-scheduling-service"}[5m])) > 1
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High latency for events-scheduling-service"
+      description: "The events-scheduling-service is experiencing high latency (95th percentile response time > 1 second) for more than 5 minutes."
+
+  # Service Down
+  - alert: ServiceDown
+    expr: up{job="events-scheduling-service"} == 0
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: "events-scheduling-service is down"
+      description: "The events-scheduling-service has been down for more than 2 minutes."
+
+  # High Memory Usage
+  - alert: HighMemoryUsage
+    expr: (node_memory_MemAvailable_bytes{job="events-scheduling-service"} / node_memory_MemTotal_bytes{job="events-scheduling-service"}) < 0.1
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High memory usage for events-scheduling-service"
+      description: "The events-scheduling-service is using more than 90% of available memory for more than 5 minutes."
+
+  # High CPU Usage
+  - alert: HighCPUUsage
+    expr: rate(node_cpu_seconds_total{mode!="idle", job="events-scheduling-service"}[5m]) > 0.8
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High CPU usage for events-scheduling-service"
+      description: "The events-scheduling-service is using more than 80% of CPU for more than 5 minutes."
+
+  # Database Connection Issues
+  - alert: DatabaseConnectionIssues
+    expr: pg_up{job="events-scheduling-service"} == 0
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Database connection issues for events-scheduling-service"
+      description: "The events-scheduling-service cannot connect to the database for more than 2 minutes."
+
+  # Background Job Failures
+  - alert: BackgroundJobFailures
+    expr: rate(background_job_errors_total{job="events-scheduling-service"}[10m]) > 0.1
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High background job failure rate for events-scheduling-service"
+      description: "The events-scheduling-service is experiencing a high background job failure rate (more than 10% of jobs are failing) for more than 5 minutes."
+
+  # Low Disk Space
+  - alert: LowDiskSpace
+    expr: (node_filesystem_avail_bytes{job="events-scheduling-service", fstype!="tmpfs"} / node_filesystem_size_bytes{job="events-scheduling-service", fstype!="tmpfs"}) < 0.1
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Low disk space for events-scheduling-service"
+      description: "The events-scheduling-service is running low on disk space (less than 10% available) for more than 5 minutes."
