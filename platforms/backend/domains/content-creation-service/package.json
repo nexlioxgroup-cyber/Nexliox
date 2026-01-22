@@ -29,7 +29,7 @@
     "@fastify/jwt": "^8.0.0",
     "@fastify/rate-limit": "^9.1.0",
     "@fastify/swagger": "^8.3.1",
-    "@fastify/swagger-ui": "^1.8.0",
+    "@fastify/swagger-ui": "^5.2.4",
     "axios": "^1.2.0",
     "dotenv": "^16.0.3",
     "fastify": "^4.10.2",
