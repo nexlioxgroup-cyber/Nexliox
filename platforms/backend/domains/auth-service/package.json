@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@pact-foundation/pact": "^13.2.0",
-    "@types/bcryptjs": "^2.4.2",
+    "@types/bcryptjs": "^3.0.0",
     "@types/jsonwebtoken": "^9.0.1",
     "@types/node": "^18.11.9",
     "@types/pg": "^8.6.5",
