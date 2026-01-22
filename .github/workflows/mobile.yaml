@@ -40,7 +40,7 @@ jobs:
         run: flutter build apk --release
         
       - name: Upload APK
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v6
         with:
           name: release-apk
           path: platforms/frontend/apps/mobile/build/app/outputs/flutter-apk/app-release.apk
