@@ -21,7 +21,7 @@
     "@nexliox/storage": "file:../../../../packages/shared/storage",
     "@nexliox/utils": "file:../../../../packages/shared/utils",
     "@opentelemetry/api": "^1.9.0",
-    "@opentelemetry/auto-instrumentations-node": "^0.67.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.69.0",
     "@opentelemetry/exporter-prometheus": "^0.207.0",
     "@opentelemetry/resources": "^2.2.0",
     "@opentelemetry/sdk-node": "^0.207.0",
